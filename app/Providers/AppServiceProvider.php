@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         //Model::automaticallyEagerLoadRelationships();
-        DB::statement("SET time_zone = '+00:00'"); // أو حسب الوقت المحلي ديالك
+        //DB::statement("SET time_zone = '+00:00'"); // أو حسب الوقت المحلي ديالك
     }
 
 }
