@@ -1,5 +1,3 @@
-
-
 import { Head, useForm } from "@inertiajs/react"
 import { LoaderCircle, User, Mail, Lock, Eye, EyeOff, CheckCircle2, XCircle, AlertCircle } from "lucide-react"
 import { type FormEventHandler, useState, useEffect } from "react"
@@ -9,6 +7,7 @@ import TextLink from "@/components/text-link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import AuthLayout from "@/layouts/auth-layout"
 
 type RegisterForm = {
@@ -16,6 +15,7 @@ type RegisterForm = {
   email: string
   password: string
   password_confirmation: string
+  gender: string
 }
 
 interface RegisterProps {
@@ -29,6 +29,7 @@ export default function Register({ onClose, asModal = false }: RegisterProps) {
     email: "",
     password: "",
     password_confirmation: "",
+    gender: "",
   })
 
   const [showPassword, setShowPassword] = useState(false)
@@ -146,6 +147,37 @@ export default function Register({ onClose, asModal = false }: RegisterProps) {
 
           <div className="grid gap-2">
             <Label
+              htmlFor="gender"
+              className={`transition-colors duration-200 ${focusedField === "gender" ? "text-primary" : ""}`}
+            >
+              Gender
+            </Label>
+            <Select
+              value={data.gender}
+              onValueChange={(value) => setData("gender", value)}
+              disabled={processing}
+              onOpenChange={(open) => {
+                if (open) setFocusedField("gender");
+                else if (focusedField === "gender") setFocusedField(null);
+              }}
+            >
+              <SelectTrigger 
+                id="gender" 
+                className="transition-all duration-200 border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20"
+              >
+                <SelectValue placeholder="Select your gender" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="male">Male</SelectItem>
+                <SelectItem value="female">Female</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+            <InputError message={errors.gender} />
+          </div>
+
+          <div className="grid gap-2">
+            <Label
               htmlFor="password"
               className={`transition-colors duration-200 ${focusedField === "password" ? "text-primary" : ""}`}
             >
@@ -159,7 +191,7 @@ export default function Register({ onClose, asModal = false }: RegisterProps) {
                 id="password"
                 type={showPassword ? "text" : "password"}
                 required
-                tabIndex={3}
+                tabIndex={4}
                 autoComplete="new-password"
                 value={data.password}
                 onChange={(e) => setData("password", e.target.value)}
@@ -250,7 +282,7 @@ export default function Register({ onClose, asModal = false }: RegisterProps) {
                 id="password_confirmation"
                 type={showConfirmPassword ? "text" : "password"}
                 required
-                tabIndex={4}
+                tabIndex={5}
                 autoComplete="new-password"
                 value={data.password_confirmation}
                 onChange={(e) => setData("password_confirmation", e.target.value)}
@@ -292,7 +324,7 @@ export default function Register({ onClose, asModal = false }: RegisterProps) {
           <Button
             type="submit"
             className="mt-2 w-full cursor-pointer transition-all duration-200 hover:bg-primary/90 active:scale-[0.98]"
-            tabIndex={5}
+            tabIndex={6}
             disabled={processing}
           >
             {processing ? (
@@ -304,13 +336,22 @@ export default function Register({ onClose, asModal = false }: RegisterProps) {
               <>Create account</>
             )}
           </Button>
+          <Button 
+            variant="outline" 
+            className="w-full cursor-pointer transition-all duration-300 hover:shadow-md hover:translate-y-[-1px] active:translate-y-[1px]" 
+            onClick={() => window.location.href = route('auth.google')}
+            tabIndex={7}
+          >
+            <img src="/images/google.svg" alt="Google" className="w-4 h-4 mr-2" />
+            Sign in with Google
+          </Button>
         </div>
 
         <div className="text-muted-foreground text-center text-sm">
           Already have an account?{" "}
           <TextLink
             href={route("login")}
-            tabIndex={6}
+            tabIndex={8}
             className="text-sm text-primary hover:underline transition-colors duration-200"
           >
             Log in

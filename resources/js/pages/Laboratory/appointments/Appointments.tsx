@@ -1,158 +1,173 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import MainLayout from "@/layouts/main-layout"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { CalendarIcon, ClockIcon, SearchIcon, CheckIcon, XIcon, EyeIcon, FilterIcon } from "lucide-react"
+import { CalendarIcon, ClockIcon, SearchIcon, CheckIcon, XIcon, EyeIcon, FilterIcon, AlertCircleIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { PaginationWithInfo } from "@/components/ui/pagination-with-info"
-import { AppointmentDetailsModal } from "@/components/pages/Laboratory/appointment-details-modal"
-import type { Appointment } from "@/components/pages/Laboratory/recent-appointments"
+import { AppointmentDetailsModal } from "@/components/pages/laboratory/appointment-details-modal"
+import { Appointment } from "@/components/pages/laboratory/recent-appointments"
+import axios from "axios"
+import { toast } from "react-hot-toast"
+import { Link, router } from '@inertiajs/react'
 
-export default function AppointmentsPage() {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [filterDate, setFilterDate] = useState("")
-  const [filterStatus, setFilterStatus] = useState("all")
-  const [currentPage, setCurrentPage] = useState(1)
+// Modified appointment type for our component
+interface AppointmentWithStringStatus {
+  id: number;
+  patientName: string;
+  patientId: string;
+  testName: string;
+  date: string;
+  time: string;
+  status: string;
+  patientAge?: number;
+  patientGender?: string;
+  patientPhone?: string;
+  patientEmail?: string;
+  notes?: string;
+}
+
+// Props type for the component
+interface AppointmentsPageProps {
+  appointments: AppointmentWithStringStatus[] | {
+    data: AppointmentWithStringStatus[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number;
+    to: number;
+  };
+  pagination: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number;
+    to: number;
+  };
+  filters: {
+    status: string;
+    date: string;
+    search: string;
+  };
+}
+
+export default function AppointmentsPage({ appointments: initialAppointments, pagination: initialPagination, filters: initialFilters }: AppointmentsPageProps) {
+  // Extract appointments from pagination object if needed
+  const appointmentsData = Array.isArray(initialAppointments) 
+    ? initialAppointments 
+    : initialAppointments && typeof initialAppointments === 'object' && 'data' in initialAppointments 
+      ? initialAppointments.data 
+      : [];
+      
+  const [searchTerm, setSearchTerm] = useState(initialFilters.search || "")
+  const [filterDate, setFilterDate] = useState(initialFilters.date || "")
+  const [filterStatus, setFilterStatus] = useState(initialFilters.status || "all")
+  const [currentPage, setCurrentPage] = useState(initialPagination.current_page || 1)
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false)
   const [isFilterOpen, setIsFilterOpen] = useState(false)
+  const [appointments, setAppointments] = useState<AppointmentWithStringStatus[]>(appointmentsData)
+  const [pagination, setPagination] = useState(initialPagination)
+  const [isLoading, setIsLoading] = useState(false)
 
-  // Mock data for appointments
-  const appointments: Appointment[] = [
-    {
-      id: 501,
-      patientName: "Alice Johnson",
-      patientId: "P12345",
-      testName: "Complete Blood Count (CBC)",
-      date: "2023-11-15",
-      time: "10:30 AM",
-      status: "confirmed",
-      patientAge: 34,
-      patientGender: "Female",
-      patientPhone: "+1 (555) 123-4567",
-      patientEmail: "alice.johnson@example.com",
-      notes: "Patient has reported fatigue and dizziness for the past week.",
-    },
-    {
-      id: 502,
-      patientName: "Bob Wilson",
-      patientId: "P12346",
-      testName: "Lipid Profile",
-      date: "2023-11-15",
-      time: "11:45 AM",
-      status: "pending",
-      patientAge: 45,
-      patientGender: "Male",
-      patientPhone: "+1 (555) 234-5678",
-      patientEmail: "bob.wilson@example.com",
-    },
-    {
-      id: 503,
-      patientName: "Carol Brown",
-      patientId: "P12347",
-      testName: "Thyroid Function Test",
-      date: "2023-11-16",
-      time: "09:15 AM",
-      status: "confirmed",
-      patientAge: 29,
-      patientGender: "Female",
-      patientPhone: "+1 (555) 345-6789",
-      patientEmail: "carol.brown@example.com",
-    },
-    {
-      id: 504,
-      patientName: "David Lee",
-      patientId: "P12348",
-      testName: "Glucose Test",
-      date: "2023-11-16",
-      time: "14:00 PM",
-      status: "cancelled",
-      patientAge: 52,
-      patientGender: "Male",
-      patientPhone: "+1 (555) 456-7890",
-      patientEmail: "david.lee@example.com",
-    },
-    {
-      id: 505,
-      patientName: "Eva Martinez",
-      patientId: "P12349",
-      testName: "Liver Function Test",
-      date: "2023-11-17",
-      time: "11:30 AM",
-      status: "pending",
-      patientAge: 38,
-      patientGender: "Female",
-      patientPhone: "+1 (555) 567-8901",
-      patientEmail: "eva.martinez@example.com",
-    },
-    {
-      id: 506,
-      patientName: "Frank Thomas",
-      patientId: "P12350",
-      testName: "Kidney Function Test",
-      date: "2023-11-17",
-      time: "13:15 PM",
-      status: "confirmed",
-      patientAge: 61,
-      patientGender: "Male",
-      patientPhone: "+1 (555) 678-9012",
-      patientEmail: "frank.thomas@example.com",
-    },
-    {
-      id: 507,
-      patientName: "Grace Kim",
-      patientId: "P12351",
-      testName: "Electrolyte Panel",
-      date: "2023-11-18",
-      time: "10:00 AM",
-      status: "pending",
-      patientAge: 27,
-      patientGender: "Female",
-      patientPhone: "+1 (555) 789-0123",
-      patientEmail: "grace.kim@example.com",
-    },
-    {
-      id: 508,
-      patientName: "Henry Garcia",
-      patientId: "P12352",
-      testName: "Vitamin D Test",
-      date: "2023-11-18",
-      time: "15:30 PM",
-      status: "cancelled",
-      patientAge: 42,
-      patientGender: "Male",
-      patientPhone: "+1 (555) 890-1234",
-      patientEmail: "henry.garcia@example.com",
-    },
-  ]
+  // Update state when props change
+  useEffect(() => {
+    const newAppointmentsData = Array.isArray(initialAppointments) 
+      ? initialAppointments 
+      : initialAppointments && typeof initialAppointments === 'object' && 'data' in initialAppointments 
+        ? initialAppointments.data 
+        : [];
+    
+    setAppointments(newAppointmentsData);
+    setPagination(initialPagination);
+  }, [initialAppointments, initialPagination]);
 
-  const filteredAppointments = appointments.filter((appointment) => {
-    const matchesSearch =
-      appointment.patientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      appointment.patientId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      appointment.testName.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesDate = filterDate ? appointment.date === filterDate : true
-    const matchesStatus = filterStatus === "all" ? true : appointment.status === filterStatus
-    return matchesSearch && matchesDate && matchesStatus
-  })
+  // Handle filter and pagination changes
+  const handleFiltersChange = () => {
+    router.get('/laboratory/appointments', {
+      search: searchTerm,
+      date: filterDate,
+      status: filterStatus,
+      page: currentPage,
+    }, {
+      preserveState: true,
+      preserveScroll: true,
+      only: ['appointments', 'pagination', 'filters'],
+    });
+  };
 
-  const handleViewDetails = (appointment: Appointment) => {
-    setSelectedAppointment(appointment)
+  // Apply filters when they change
+  useEffect(() => {
+    // Use a debounce to avoid too many requests
+    const timer = setTimeout(() => {
+      handleFiltersChange();
+    }, 300);
+    
+    return () => clearTimeout(timer);
+  }, [searchTerm, filterDate, filterStatus, currentPage]);
+
+  const handleViewDetails = (appointment: AppointmentWithStringStatus) => {
+    // Convert to the Appointment type with strict status type
+    const strictAppointment: Appointment = {
+      ...appointment,
+      status: appointment.status as "confirmed" | "pending" | "cancelled"
+    };
+    setSelectedAppointment(strictAppointment)
     setIsDetailsModalOpen(true)
   }
 
-  // Pagination logic
-  const itemsPerPage = 5
-  const totalItems = filteredAppointments.length
-  const totalPages = Math.ceil(totalItems / itemsPerPage)
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = Math.min(startIndex + itemsPerPage, totalItems)
-  const currentItems = filteredAppointments.slice(startIndex, endIndex)
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCurrentPage(1); // Reset to first page when searching
+  };
+
+  const handleConfirmAppointment = async (id: number) => {
+    try {
+      setIsLoading(true);
+      await axios.patch(`/laboratory/appointments/${id}/confirm`);
+      toast.success('Appointment confirmed successfully');
+      
+      // Update the appointment status in the local state
+      const updatedAppointments = appointments.map(appointment => 
+        appointment.id === id 
+          ? { ...appointment, status: 'confirmed' } 
+          : appointment
+      );
+      setAppointments(updatedAppointments);
+    } catch (error) {
+      console.error('Error confirming appointment:', error);
+      toast.error('Failed to confirm appointment');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRejectAppointment = async (id: number) => {
+    try {
+      setIsLoading(true);
+      await axios.patch(`/laboratory/appointments/${id}/reject`);
+      toast.success('Appointment rejected successfully');
+      
+      // Update the appointment status in the local state
+      const updatedAppointments = appointments.map(appointment => 
+        appointment.id === id 
+          ? { ...appointment, status: 'cancelled' } 
+          : appointment
+      );
+      setAppointments(updatedAppointments);
+    } catch (error) {
+      console.error('Error rejecting appointment:', error);
+      toast.error('Failed to reject appointment');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <MainLayout>
@@ -162,13 +177,15 @@ export default function AppointmentsPage() {
             <h1 className="text-3xl font-bold tracking-tight">Appointments</h1>
             <p className="text-muted-foreground">View and manage upcoming appointments</p>
           </div>
-          <Button>Create Appointment</Button>
+          <Link href="/laboratory/appointments/create">
+            <Button>Create Appointment</Button>
+          </Link>
         </div>
 
         <Card className="border-none shadow-md">
           <CardHeader className="pb-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="relative flex-1">
+              <form onSubmit={handleSearchSubmit} className="relative flex-1">
                 <SearchIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="search"
@@ -177,7 +194,7 @@ export default function AppointmentsPage() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
-              </div>
+              </form>
 
               <div className="flex items-center gap-2">
                 <Button
@@ -208,7 +225,11 @@ export default function AppointmentsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                 <div>
                   <label className="text-sm font-medium mb-1 block">Date</label>
-                  <Input type="date" value={filterDate} onChange={(e) => setFilterDate(e.target.value)} />
+                  <Input 
+                    type="date" 
+                    value={filterDate} 
+                    onChange={(e) => setFilterDate(e.target.value)} 
+                  />
                 </div>
                 <div>
                   <label className="text-sm font-medium mb-1 block">Test Type</label>
@@ -231,7 +252,12 @@ export default function AppointmentsPage() {
           </CardHeader>
 
           <CardContent>
-            <Tabs defaultValue="all">
+            <Tabs defaultValue={filterStatus !== "all" ? filterStatus : "all"} onValueChange={(value) => {
+              if (value !== filterStatus) {
+                setFilterStatus(value);
+                setCurrentPage(1);
+              }
+            }}>
               <TabsList>
                 <TabsTrigger value="all">All</TabsTrigger>
                 <TabsTrigger value="confirmed">Confirmed</TabsTrigger>
@@ -240,14 +266,14 @@ export default function AppointmentsPage() {
               </TabsList>
 
               <TabsContent value="all" className="space-y-4 mt-4">
-                {currentItems.length === 0 ? (
+                {appointments.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-8 text-center">
                     <CalendarIcon className="h-12 w-12 text-muted-foreground/50 mb-3" />
                     <h3 className="text-lg font-medium">No appointments found</h3>
                     <p className="text-sm text-muted-foreground mt-1">Try adjusting your filters or search terms</p>
                   </div>
-                ) : (
-                  currentItems.map((appointment) => (
+                ) : Array.isArray(appointments) ? (
+                  appointments.map((appointment) => (
                     <div
                       key={appointment.id}
                       className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border p-4 transition-colors hover:bg-muted/50"
@@ -288,11 +314,22 @@ export default function AppointmentsPage() {
 
                         {appointment.status === "pending" && (
                           <>
-                            <Button size="sm" variant="outline" className="text-destructive">
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              className="text-destructive"
+                              onClick={() => handleRejectAppointment(appointment.id)} 
+                              disabled={isLoading}
+                            >
                               <XIcon className="h-4 w-4 mr-1" />
                               Reject
                             </Button>
-                            <Button size="sm" variant="default">
+                            <Button 
+                              size="sm" 
+                              variant="default"
+                              onClick={() => handleConfirmAppointment(appointment.id)} 
+                              disabled={isLoading}
+                            >
                               <CheckIcon className="h-4 w-4 mr-1" />
                               Confirm
                             </Button>
@@ -301,29 +338,35 @@ export default function AppointmentsPage() {
                       </div>
                     </div>
                   ))
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-8 text-center">
+                    <AlertCircleIcon className="h-12 w-12 text-destructive/50 mb-3" />
+                    <h3 className="text-lg font-medium">Error loading appointments</h3>
+                    <p className="text-sm text-muted-foreground mt-1">The appointment data is in an unexpected format</p>
+                  </div>
                 )}
 
                 <PaginationWithInfo
-                  currentPage={currentPage}
-                  lastPage={totalPages}
-                  total={totalItems}
-                  from={startIndex + 1}
-                  to={endIndex}
+                  currentPage={pagination.current_page}
+                  lastPage={pagination.last_page}
+                  total={pagination.total}
+                  from={pagination.from || 0}
+                  to={pagination.to || 0}
                   onPageChange={setCurrentPage}
                   itemsName="appointments"
                 />
               </TabsContent>
 
               <TabsContent value="confirmed" className="space-y-4 mt-4">
-                {/* Similar content for confirmed appointments */}
+                {/* This content will be filtered by the backend */}
               </TabsContent>
 
               <TabsContent value="pending" className="space-y-4 mt-4">
-                {/* Similar content for pending appointments */}
+                {/* This content will be filtered by the backend */}
               </TabsContent>
 
               <TabsContent value="cancelled" className="space-y-4 mt-4">
-                {/* Similar content for cancelled appointments */}
+                {/* This content will be filtered by the backend */}
               </TabsContent>
             </Tabs>
           </CardContent>
@@ -335,6 +378,15 @@ export default function AppointmentsPage() {
           appointment={selectedAppointment}
           isOpen={isDetailsModalOpen}
           onClose={() => setIsDetailsModalOpen(false)}
+          onUpdate={(id, status) => {
+            // Update the appointment status in the local state
+            const updatedAppointments = appointments.map(appointment => 
+              appointment.id === id 
+                ? { ...appointment, status } 
+                : appointment
+            );
+            setAppointments(updatedAppointments);
+          }}
         />
       )}
     </MainLayout>

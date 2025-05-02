@@ -2,7 +2,7 @@ export interface User {
     id: number
     name: string
     email: string
-    role: "patient" | "doctor" | "laboratory" | "medical_assistant" | "admin"
+    role: "client" | "lab_owner" | "admin"
     status: "active" | "inactive"
     lastActive: string
     avatar: string
@@ -16,6 +16,7 @@ export interface User {
     role: User["role"]
     status: User["status"]
     phone: string
+    password?: string
   }
   
   export interface FormErrors {
@@ -23,6 +24,7 @@ export interface User {
     email?: string
     role?: string
     status?: string
+    password?: string
     [key: string]: string | undefined
   }
   

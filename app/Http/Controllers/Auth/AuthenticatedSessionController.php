@@ -36,7 +36,7 @@ class AuthenticatedSessionController extends Controller
         $route = match ($user->role) {
             'admin' => route('admin.dashboard'),
             'lab_owner' => route('lab.dashboard'),
-            'doctor' => route('doctor.dashboard'),
+            'assistant' => route('assistant.dashboard'),
             default => route('client.dashboard')
         };
 

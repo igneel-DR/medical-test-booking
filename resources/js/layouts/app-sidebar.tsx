@@ -7,7 +7,7 @@ import { usePage, Link } from "@inertiajs/react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { userRoleType } from "@/types"
@@ -60,6 +60,10 @@ export function AppSidebar({navItems, userRole, mobileMenuTrigger,isMobileMenuOp
         <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
           <SheetTrigger asChild>{mobileMenuTrigger}</SheetTrigger>
           <SheetContent side="left" className="p-0 w-72">
+            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+            <SheetDescription className="sr-only">
+              Application navigation menu containing links to different sections
+            </SheetDescription>
             {mobileMenuHeader}
             <ScrollArea className="h-[calc(100vh-4rem)]">
               <nav className="flex flex-col gap-2 p-4">

@@ -17,6 +17,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { MoreHorizontal, Edit, Trash2, Mail, CheckCircle, XCircle, Eye } from "lucide-react"
 import type { User } from "./types"
 import React from "react"
+import { router } from "@inertiajs/react"
+import { toast } from "sonner"
 
 interface UserTableProps {
   users: User[]
@@ -65,16 +67,33 @@ export function UserTable({
     setIsDeleteConfirmOpen(true)
   }
 
+  const handleSendEmail = (user: User): void => {
+    router.visit(route('chat.show', user.id))
+  }
+
+  const handleToggleStatus = (user: User): void => {
+    const newStatus = user.status === "active" ? "inactive" : "active"
+    
+    router.patch(route('users.update-status', user.id), { 
+      status: newStatus 
+    }, {
+      //preserveState: true,
+      onSuccess: () => {
+        toast.success(`User status updated to ${newStatus}`)
+      },
+      onError: (errors) => {
+        console.error('Update errors:', errors)
+        toast.error("Failed to update user status: " + Object.values(errors).join(', '))
+      }
+    })
+  }
+
   const getRoleColor = (role: User["role"]): string => {
     switch (role) {
-      case "patient":
+      case "client":
         return "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-      case "doctor":
-        return "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"
-      case "laboratory":
+      case "lab_owner":
         return "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300"
-      case "medical_assistant":
-        return "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300"
       default:
         return "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300"
     }
@@ -170,45 +189,36 @@ export function UserTable({
                     </TableCell>
                     <TableCell className="p-4 text-sm text-muted-foreground">{user.lastActive}</TableCell>
                     <TableCell className="p-4 text-right" onClick={(e) => e.stopPropagation()}>
-                      <TooltipProvider>
-                        <DropdownMenu>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>User Actions</p>
-                            </TooltipContent>
-                          </Tooltip>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => handleEditUser(user)}>
-                              <Edit className="mr-2 h-4 w-4" /> Edit
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => handleEditUser(user)}>
+                            <Edit className="mr-2 h-4 w-4" /> Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleSendEmail(user)}>
+                            <Mail className="mr-2 h-4 w-4" /> Send Email
+                          </DropdownMenuItem>
+                          {user.status === "active" ? (
+                            <DropdownMenuItem onClick={() => handleToggleStatus(user)}>
+                              <XCircle className="mr-2 h-4 w-4" /> Deactivate
                             </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <Mail className="mr-2 h-4 w-4" /> Send Email
+                          ) : (
+                            <DropdownMenuItem onClick={() => handleToggleStatus(user)}>
+                              <CheckCircle className="mr-2 h-4 w-4" /> Activate
                             </DropdownMenuItem>
-                            {user.status === "active" ? (
-                              <DropdownMenuItem>
-                                <XCircle className="mr-2 h-4 w-4" /> Deactivate
-                              </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem>
-                                <CheckCircle className="mr-2 h-4 w-4" /> Activate
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-red-600" onClick={() => handleDeleteUser(user.id)}>
-                              <Trash2 className="mr-2 h-4 w-4" /> Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TooltipProvider>
+                          )}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-red-600" onClick={() => handleDeleteUser(user.id)}>
+                            <Trash2 className="mr-2 h-4 w-4" /> Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </motion.tr>
                   <AnimatePresence>
@@ -323,10 +333,18 @@ function UserExpandedDetails({ user }: UserExpandedDetailsProps): JSX.Element {
       <div className="space-y-2">
         <h4 className="text-sm font-medium text-muted-foreground">Actions</h4>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline">
+          <Button 
+            size="sm" 
+            variant="outline"
+            onClick={() => router.visit(route('users.show', user.id))}
+          >
             <Eye className="mr-2 h-4 w-4" /> View Profile
           </Button>
-          <Button size="sm" variant="outline">
+          <Button 
+            size="sm" 
+            variant="outline"
+            onClick={() => router.visit(route('chat.show', user.id))}
+          >
             <Mail className="mr-2 h-4 w-4" /> Send Message
           </Button>
         </div>

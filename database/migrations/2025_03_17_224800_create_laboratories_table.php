@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('laboratories', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('name');
             $table->string('address');
             $table->enum("status", ["active", "inactive", "pending"])->default("inactive");
@@ -24,6 +25,7 @@ return new class extends Migration
             $table->string('lastUpdated');
             $table->string('image');
             $table->set('testCategories', ["Blood", "Urine", "Imaging", "Genetic", "Pathology", "Specialized", "Rapid Tests"]);
+            $table->timestamps();
         });
     }
 

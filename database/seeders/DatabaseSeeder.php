@@ -28,12 +28,6 @@ class DatabaseSeeder extends Seeder
             'password' => bcrypt('password'),
             'role' => 'lab_owner'
         ]);
-        User::create([
-            'name' => 'Doctor',
-            'email' => 'doctor@example.com',
-            'password' => bcrypt('password'),
-            'role' => 'doctor'
-        ]);
 
         // Call other seeders
         $this->call([
@@ -42,6 +36,12 @@ class DatabaseSeeder extends Seeder
             TestParameterSeeder::class,
             TimeSlotSeeder::class,
             TestTypeSeeder::class,
+            WorkingHoursSeeder::class,
+            ReviewsSeeder::class,
+            TestCategoriesSeeder::class,
+            TestPackagesSeeder::class,
+            ProfilesTableSeeder::class,
+            LaboratoryTestTypeSeeder::class,
         ]);
     }
 }

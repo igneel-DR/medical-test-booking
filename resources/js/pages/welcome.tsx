@@ -1,10 +1,8 @@
-
-
 import type React from "react"
 
-import type { SharedData, userRoleType } from "@/types"
+import type { SharedData, userRoleType, WorkingHour, Review, LaboratorySummary, TestCategory, TestPackage } from "@/types"
 import { useState, useEffect } from "react"
-import { Head, Link, usePage } from "@inertiajs/react"
+import { Head, Link, usePage, router } from "@inertiajs/react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Toaster } from "@/components/ui/sonner"
@@ -20,13 +18,161 @@ import {
   TestTubeIcon,
   X,
 } from "lucide-react"
+import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { toast } from "sonner"
 import Login from "@/pages/auth/login"
 import Register from "@/pages/auth/register"
 
+// Contact Modal Component
+export const ContactModal = ({ isOpen, onClose, labs }: { isOpen: boolean; onClose: () => void; labs: LaboratorySummary[] }) => {
+  const [contactForm, setContactForm] = useState({
+    laboratory_id: "",
+    name: "",
+    email: "",
+    subject: "",
+    message: "",
+  })
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleContactInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target
+    setContactForm((prev) => ({ ...prev, [name]: value }))
+  }
+
+  const handleLabChange = (value: string) => {
+    setContactForm((prev) => ({ ...prev, laboratory_id: value }))
+  }
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+
+    // Use Inertia to submit the form
+    router.post(route("contact.assistant"), contactForm, {
+      onSuccess: () => {
+        onClose()
+        setContactForm({
+          laboratory_id: "",
+          name: "",
+          email: "",
+          subject: "",
+          message: "",
+        })
+        toast.success("Your message has been sent successfully!")
+      },
+      onError: (errors) => {
+        console.error(errors)
+        toast.error("Failed to send message. Please try again.")
+      },
+      onFinish: () => setIsSubmitting(false),
+    })
+  }
+
+  if (!isOpen) return null
+
+  return (
+    <>
+      <div 
+        className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200" 
+        onClick={onClose} 
+      />
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+        <div 
+          className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md relative animate-in fade-in zoom-in-95 duration-200 pointer-events-auto"
+          onClick={e => e.stopPropagation()} 
+        >
+          <button
+            className="absolute top-4 right-4 p-1 rounded-full text-gray-500 hover:text-gray-700 hover:bg-gray-100
+                      dark:text-gray-300 dark:hover:text-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+            onClick={onClose}
+            type="button"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <div className="p-6">
+            <h2 className="text-2xl font-bold mb-6">Contact Laboratory Assistant</h2>
+            <form onSubmit={handleContactSubmit} className="space-y-4">
+              <div>
+                <Label htmlFor="laboratory_id">Select Laboratory</Label>
+                <Select value={contactForm.laboratory_id} onValueChange={handleLabChange} required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a laboratory" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {labs.map((lab: LaboratorySummary) => (
+                      <SelectItem key={lab.id} value={String(lab.id)}>
+                        {lab.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
+                <Label htmlFor="name">Your Name</Label>
+                <Input
+                  id="name"
+                  name="name"
+                  value={contactForm.name}
+                  onChange={handleContactInputChange}
+                  required
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="email">Your Email</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  value={contactForm.email}
+                  onChange={handleContactInputChange}
+                  required
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="subject">Subject</Label>
+                <Input
+                  id="subject"
+                  name="subject"
+                  value={contactForm.subject}
+                  onChange={handleContactInputChange}
+                  required
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="message">Message</Label>
+                <Textarea
+                  id="message"
+                  name="message"
+                  rows={4}
+                  value={contactForm.message}
+                  onChange={handleContactInputChange}
+                  required
+                />
+              </div>
+              
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? "Sending..." : "Send Message"}
+              </Button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
 export default function Welcome() {
-  const { auth, bg } = usePage<SharedData>().props
+  const { auth, workingHours = [], feedbacks = [], availableLabs = [], testCategories = [], testPackages = [] } = usePage<SharedData>().props
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false)
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false)
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false)
   const [fromConsult, setFromConsult] = useState(false)
 
   // Check URL parameters on component mount
@@ -38,75 +184,12 @@ export default function Welcome() {
     }
   }, [])
 
-
   const roleDashboards: Record<userRoleType, string> = {
     client: "client.dashboard",
     admin: "admin.dashboard",
     lab_owner: "lab.dashboard",
+    assistant: "assistant.dashboard",
   }
-
-  // Switch between login and register modals
-  const switchToLogin = () => {
-    setIsRegisterModalOpen(false)
-    setIsLoginModalOpen(true)
-  }
-
-  const switchToRegister = () => {
-    setIsLoginModalOpen(false)
-    setIsRegisterModalOpen(true)
-  }
-
-  // Handle consultation form submission
-  const handleConsultSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setFromConsult(true)
-    setIsRegisterModalOpen(true)
-  }
-
-  // This would come from your backend in a real implementation
-  const workingHours = [
-    { day: "Monday - Friday", hours: "8:00 AM - 8:00 PM" },
-    { day: "Saturday", hours: "9:00 AM - 5:00 PM" },
-    { day: "Sunday", hours: "10:00 AM - 2:00 PM" },
-  ]
-
-  // This would come from your backend in a real implementation
-  const feedbacks = [
-    {
-      id: 1,
-      text: "The testing process was quick and the results were delivered promptly. Excellent service!",
-      author: "Sarah J.",
-      rating: 5,
-    },
-    {
-      id: 2,
-      text: "Very professional staff and clean facilities. Highly recommended.",
-      author: "Michael T.",
-      rating: 5,
-    },
-    {
-      id: 3,
-      text: "Great experience overall. The staff was friendly and the process was smooth.",
-      author: "Emma R.",
-      rating: 4,
-    },
-  ]
-
-  // This would come from your backend in a real implementation
-  const availableLabs = [
-    { id: 1, name: "LifeCare Diagnostics", location: "Downtown", tests: 45 },
-    { id: 2, name: "MedExpress Labs", location: "Westside", tests: 38 },
-    { id: 3, name: "Precision Diagnostics", location: "Northgate", tests: 52 },
-  ]
-
-  // This would come from your backend in a real implementation
-  const testCategories = [
-    { id: 1, name: "Blood Tests", count: 24 },
-    { id: 2, name: "Urine Analysis", count: 12 },
-    { id: 3, name: "Genetic Testing", count: 8 },
-    { id: 4, name: "Hormone Panels", count: 15 },
-    { id: 5, name: "Allergy Testing", count: 10 },
-  ]
 
   // Modal component with animation
   const Modal = ({
@@ -134,28 +217,31 @@ export default function Welcome() {
     if (!isOpen) return null
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-        {/* Backdrop with animation */}
-        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200" />
-
-        {/* Modal content with animation */}
-        <div
-          className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md relative
-                    animate-in fade-in zoom-in-95 duration-200"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            className="absolute top-4 right-4 p-1 rounded-full
-                        text-gray-500 hover:text-gray-700 hover:bg-gray-100
-                        dark:text-gray-300 dark:hover:text-gray-100 dark:hover:bg-gray-700
-                        transition-colors cursor-pointer"
-            onClick={onClose}
+      <>
+        <div 
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200" 
+          onClick={onClose}
+        />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md relative
+                      animate-in fade-in zoom-in-95 duration-200"
+            onClick={e => e.stopPropagation()}
           >
-            <X className="h-4 w-4" />
-          </button>
-          {children}
+            <button
+              className="absolute top-4 right-4 p-1 rounded-full
+                          text-gray-500 hover:text-gray-700 hover:bg-gray-100
+                          dark:text-gray-300 dark:hover:text-gray-100 dark:hover:bg-gray-700
+                          transition-colors cursor-pointer"
+              onClick={onClose}
+              type="button"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {children}
+          </div>
         </div>
-      </div>
+      </>
     )
   }
 
@@ -174,7 +260,7 @@ export default function Welcome() {
           <nav className="flex items-center gap-6">
             {auth.user ? (
               <>
-                {roleDashboards[auth.user.role as userRoleType] && (
+                {auth.user.role && roleDashboards[auth.user.role as userRoleType] && (
                   <Link
                     href={route(roleDashboards[auth.user.role as userRoleType])}
                     className="inline-flex items-center px-4 py-2 text-sm font-medium
@@ -214,9 +300,16 @@ export default function Welcome() {
           <Register asModal={true} onClose={() => setIsRegisterModalOpen(false)} />
         </Modal>
 
+        {/* Contact Modal */}
+        <ContactModal
+          isOpen={isContactModalOpen}
+          onClose={() => setIsContactModalOpen(false)}
+          labs={availableLabs}
+        />
+
         <main className="container mx-auto px-4 py-12">
           {/* Hero Section */}
-          <section style={{ backgroundImage: `url(${bg})` }} className="relative rounded-3xl overflow-hidden mb-16">
+          <section className="relative rounded-3xl overflow-hidden mb-16 bg-[url('storage/images/backgrounds/bg.png')] bg-cover bg-center">
             <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-secondary/90 z-0"></div>
             <div className="relative z-10 py-16 px-8 md:px-16 text-white">
               <h2 className="text-4xl md:text-5xl font-bold mb-4">Medical Testing Made Simple</h2>
@@ -226,6 +319,7 @@ export default function Welcome() {
               <div className="flex flex-wrap gap-4">
                 <Button
                   size="lg"
+                  variant="outline"
                   className="bg-white text-primary hover:bg-white/90 cursor-pointer"
                   onClick={() => setIsRegisterModalOpen(true)}
                 >
@@ -291,7 +385,7 @@ export default function Welcome() {
                     <h2 className="text-2xl font-bold">Working Hours</h2>
                   </div>
                   <div className="space-y-4 mb-8">
-                    {workingHours.map((item, index) => (
+                    {workingHours.map((item: WorkingHour, index: number) => (
                       <div key={index} className="flex justify-between items-center pb-2 border-b border-border">
                         <span className="font-medium">{item.day}</span>
                         <span className="text-muted-foreground">{item.hours}</span>
@@ -302,18 +396,20 @@ export default function Welcome() {
                     Our laboratories are staffed with experienced professionals ready to assist you with all your
                     medical testing needs.
                   </p>
-                  <Button asChild>
-                    <Link href="/contact">Contact Us</Link>
+                  <Button onClick={() => setIsContactModalOpen(true)} className="cursor-pointer">
+                    Contact Us
                   </Button>
                 </div>
-                <div className="bg-gradient-to-br from-primary to-secondary p-8 md:p-12 text-white flex flex-col justify-center">
-                  <h3 className="text-2xl font-bold mb-6">Need Emergency Testing?</h3>
-                  <p className="mb-6">
-                    We offer expedited services for urgent medical tests. Contact our emergency line for immediate
-                    assistance.
-                  </p>
-                  <div className="text-2xl font-bold">(123) 456-7890</div>
-                  <div className="text-white/80">Available 24/7</div>
+                <div className="relative rounded-3xl overflow-hidden mb-16 bg-[url('storage/images/backgrounds/bg.png')] bg-cover bg-center">
+                  <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-secondary/90 z-0 p-8 md:p-12 text-white flex flex-col justify-center">
+                    <h3 className="text-2xl font-bold mb-6">Need Emergency Testing?</h3>
+                    <p className="mb-6">
+                      We offer expedited services for urgent medical tests. Contact our emergency line for immediate
+                      assistance.
+                    </p>
+                    <div className="text-2xl font-bold">(123) 456-7890</div>
+                    <div className="text-white/80">Available 24/7</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -328,7 +424,7 @@ export default function Welcome() {
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {feedbacks.map((feedback) => (
+              {feedbacks.map((feedback: Review) => (
                 <Card key={feedback.id} className="overflow-hidden">
                   <CardContent className="p-6">
                     <div className="flex mb-4">
@@ -368,13 +464,17 @@ export default function Welcome() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {availableLabs.map((lab) => (
+              {availableLabs.map((lab: LaboratorySummary) => (
                 <div
                   key={lab.id}
                   className="bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
                 >
                   <div className="h-40 bg-gradient-to-r from-primary/20 to-secondary/20 flex items-center justify-center">
-                    <BuildingIcon className="h-16 w-16 text-primary/60" />
+                    {lab.image ? (
+                      <img src={lab.image} alt={lab.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <BuildingIcon className="h-16 w-16 text-primary/60" />
+                    )}
                   </div>
                   <div className="p-6">
                     <h3 className="text-xl font-semibold mb-2">{lab.name}</h3>
@@ -404,7 +504,7 @@ export default function Welcome() {
                     We offer a comprehensive range of medical tests to meet all your healthcare needs
                   </p>
                   <div className="space-y-4 mb-8">
-                    {testCategories.map((category) => (
+                    {testCategories.map((category: TestCategory) => (
                       <div key={category.id} className="flex justify-between items-center pb-2 border-b border-border">
                         <span className="font-medium">{category.name}</span>
                         <span className="text-sm text-muted-foreground">{category.count} tests</span>
@@ -418,35 +518,17 @@ export default function Welcome() {
                 <div className="bg-gradient-to-br from-primary/10 to-secondary/10 p-8 md:p-12 flex flex-col justify-center">
                   <h3 className="text-2xl font-bold mb-4">Popular Test Packages</h3>
                   <div className="space-y-4">
-                    <div className="bg-background rounded-lg p-4 shadow-sm">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <h4 className="font-semibold">Basic Health Checkup</h4>
-                          <p className="text-sm text-muted-foreground">
-                            Complete blood count, lipid profile, glucose test
-                          </p>
+                    {testPackages.map((pkg: TestPackage, index: number) => (
+                      <div key={index} className="bg-background rounded-lg p-4 shadow-sm">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h4 className="font-semibold">{pkg.name}</h4>
+                            <p className="text-sm text-muted-foreground">{pkg.description}</p>
+                          </div>
+                          <div className="text-primary font-bold">${pkg.price}</div>
                         </div>
-                        <div className="text-primary font-bold">$99</div>
                       </div>
-                    </div>
-                    <div className="bg-background rounded-lg p-4 shadow-sm">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <h4 className="font-semibold">Comprehensive Panel</h4>
-                          <p className="text-sm text-muted-foreground">Full body checkup with 30+ parameters</p>
-                        </div>
-                        <div className="text-primary font-bold">$249</div>
-                      </div>
-                    </div>
-                    <div className="bg-background rounded-lg p-4 shadow-sm">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <h4 className="font-semibold">Cardiac Risk Assessment</h4>
-                          <p className="text-sm text-muted-foreground">Lipid profile, ECG, cardiac markers</p>
-                        </div>
-                        <div className="text-primary font-bold">$179</div>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -462,6 +544,7 @@ export default function Welcome() {
             <div className="flex flex-wrap gap-4 justify-center">
               <Button
                 size="lg"
+                variant="outline"
                 className="bg-white text-primary hover:bg-white/90 cursor-pointer"
                 onClick={() => setIsRegisterModalOpen(true)}
               >

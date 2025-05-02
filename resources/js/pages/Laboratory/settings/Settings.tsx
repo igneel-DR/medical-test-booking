@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Save, Upload, AlertTriangle } from "lucide-react"
 import MainLayout from "@/layouts/main-layout"
 import { Button } from "@/components/ui/button"
@@ -16,16 +16,51 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import axios from "axios"
+import { router } from '@inertiajs/react'
+import { toast } from "sonner"
 
-export default function LaboratorySettingsPage() {
+interface Laboratory {
+  id?: number;
+  name?: string;
+  address?: string;
+  status?: string;
+  image?: string;
+  testCategories?: string;
+  testsAvailable?: number;
+  totalTests?: number;
+  appointmentsToday?: number;
+  staffCount?: number;
+  rating?: number;
+  lastUpdated?: string;
+}
+
+interface TestType {
+  id: number;
+  name: string;
+  description: string;
+  price: number;
+  enabled: boolean;
+  basePrice: number;
+  is_active: boolean;
+  systemActive: boolean;
+}
+
+interface LaboratorySettingsProps {
+  laboratory: Laboratory | null;
+}
+
+export default function LaboratorySettingsPage({ laboratory }: LaboratorySettingsProps) {
   const [settings, setSettings] = useState({
-    labName: "LifeCare Diagnostics",
-    address: "123 Medical Ave, Healthcare City, HC 12345",
+    labName: laboratory?.name || "Your Laboratory",
+    address: laboratory?.address || "",
+    status: laboratory?.status || "inactive",
+    operatingHours: "",
+    logo: laboratory?.image || "https://ui-avatars.com/api/?name=Lab&size=100&background=0D8ABC&color=fff",
+    testCategories: laboratory?.testCategories || "",
     phone: "+1 (555) 123-4567",
-    email: "info@lifecarediagnostics.com",
-    website: "www.lifecarediagnostics.com",
-    operatingHours: "Monday - Friday: 8:00 AM - 6:00 PM\nSaturday: 9:00 AM - 2:00 PM\nSunday: Closed",
-    logo: "/placeholder.svg?height=100&width=100&text=LC",
+    email: "info@yourlaboratory.com",
+    website: "www.yourlaboratory.com",
     notificationsEnabled: true,
     emailNotifications: true,
     smsNotifications: false,
@@ -37,47 +72,44 @@ export default function LaboratorySettingsPage() {
     currency: "usd",
     dateFormat: "mm/dd/yyyy",
     timeFormat: "12h",
-    availableTests: [
-      { id: "CBC", name: "Complete Blood Count (CBC)", price: 50, enabled: true },
-      { id: "LIPID", name: "Lipid Profile", price: 75, enabled: true },
-      { id: "THYROID", name: "Thyroid Function Test", price: 85, enabled: true },
-      { id: "GLUCOSE", name: "Glucose Test", price: 40, enabled: true },
-      { id: "LIVER", name: "Liver Function Test", price: 90, enabled: true },
-      { id: "KIDNEY", name: "Kidney Function Test", price: 95, enabled: true },
-      { id: "ELECTROLYTE", name: "Electrolyte Panel", price: 60, enabled: false },
-      { id: "VITAMIN", name: "Vitamin D Test", price: 70, enabled: true },
-    ],
-    staff: [
-      {
-        id: 1,
-        name: "Dr. Sarah Johnson",
-        role: "Lab Director",
-        email: "sarah.johnson@lifecarediagnostics.com",
-        status: "active",
-      },
-      {
-        id: 2,
-        name: "Michael Chen",
-        role: "Lab Technician",
-        email: "michael.chen@lifecarediagnostics.com",
-        status: "active",
-      },
-      {
-        id: 3,
-        name: "Emily Rodriguez",
-        role: "Phlebotomist",
-        email: "emily.rodriguez@lifecarediagnostics.com",
-        status: "active",
-      },
-      {
-        id: 4,
-        name: "Robert Williams",
-        role: "Lab Assistant",
-        email: "robert.williams@lifecarediagnostics.com",
-        status: "inactive",
-      },
-    ],
+    availableTests: [] as TestType[],
   })
+
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [unsavedTestChanges, setUnsavedTestChanges] = useState(false);
+
+  // Fetch working hours
+  useEffect(() => {
+    if (laboratory?.id) {
+      axios.get(`/api/laboratories/${laboratory.id}/working-hours`)
+        .then(response => {
+          const workingHours = response.data?.hours || "";
+          setSettings(prev => ({ ...prev, operatingHours: workingHours }));
+        })
+        .catch(error => {
+          console.error("Error fetching working hours:", error);
+        });
+    }
+  }, [laboratory]);
+
+  // Fetch test types
+  useEffect(() => {
+    const fetchTestTypes = async () => {
+      try {
+        const response = await axios.get('/api/test-types');
+        setSettings(prev => ({
+          ...prev,
+          availableTests: response.data
+        }));
+      } catch (error) {
+        console.error('Error fetching test types:', error);
+        toast.error('Failed to load test types');
+      }
+    };
+
+    fetchTestTypes();
+  }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
@@ -92,29 +124,128 @@ export default function LaboratorySettingsPage() {
     setSettings((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleTestToggle = (testId: string) => (checked: boolean) => {
+  const handleTestToggle = (testId: string | number) => (checked: boolean) => {
     setSettings((prev) => ({
       ...prev,
-      availableTests: prev.availableTests.map((test) => (test.id === testId ? { ...test, enabled: checked } : test)),
-    }))
+      availableTests: prev.availableTests.map((test) => (
+        test.id === testId ? { ...test, enabled: checked } : test
+      )),
+    }));
+    setUnsavedTestChanges(true);
   }
 
-  const handleTestPriceChange = (testId: string, price: string) => {
-    const numericPrice = Number.parseFloat(price)
-    if (isNaN(numericPrice)) return
-
+  const handleTestActiveToggle = (testId: string | number) => (checked: boolean) => {
     setSettings((prev) => ({
       ...prev,
-      availableTests: prev.availableTests.map((test) => (test.id === testId ? { ...test, price: numericPrice } : test)),
-    }))
+      availableTests: prev.availableTests.map((test) => (
+        test.id === testId ? { ...test, is_active: checked } : test
+      )),
+    }));
+    setUnsavedTestChanges(true);
   }
+
+  const handleTestPriceChange = (testId: string | number, price: string) => {
+    const numericPrice = parseFloat(price) || 0
+    setSettings((prev) => ({
+      ...prev,
+      availableTests: prev.availableTests.map((test) => (
+        test.id === testId ? { ...test, price: numericPrice } : test
+      )),
+    }));
+    setUnsavedTestChanges(true);
+  }
+
+  const handleSaveTests = async () => {
+    try {
+      // Format the data for the API
+      const testsToSave = settings.availableTests.map(test => ({
+        id: test.id,
+        price: test.price,
+        enabled: test.enabled,
+        is_active: test.enabled ? test.is_active : true // Only send is_active if test is enabled
+      }));
+
+      const response = await axios.post('/api/laboratory/tests', {
+        tests: testsToSave
+      });
+
+      toast.success('Test settings saved successfully');
+      setUnsavedTestChanges(false);
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.data?.errors) {
+        toast.error('Validation failed: ' + Object.values(error.response.data.errors).flat().join(', '));
+      } else if (axios.isAxiosError(error) && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error('Failed to save test settings');
+      }
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    // Here you would typically send the updated settings to your API
-    console.log("Submitting updated settings:", settings)
-    // Show success message or handle errors
+    
+    const formData = {
+      name: settings.labName,
+      address: settings.address,
+      status: settings.status,
+      image: settings.logo,
+      testCategories: settings.testCategories,
+      operatingHours: settings.operatingHours
+    }
+    
+    router.post('/laboratory/settings', formData, {
+      onSuccess: () => {
+        toast.success('Laboratory settings updated successfully');
+      },
+      onError: (errors) => {
+        toast.error('Error updating laboratory settings');
+        console.error(errors);
+      }
+    });
   }
+
+  const handleLogoClick = (e: React.MouseEvent) => {
+    e.preventDefault()
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Only accept image files
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    setUploading(true);
+    
+    const formData = new FormData();
+    formData.append('image', file);
+    
+    try {
+      const response = await axios.post('/api/upload-image', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      
+      if (response.data.url) {
+        setSettings(prev => ({
+          ...prev,
+          logo: response.data.url
+        }));
+        toast.success('Logo uploaded successfully');
+      }
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast.error('Failed to upload image');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <MainLayout>
@@ -124,11 +255,20 @@ export default function LaboratorySettingsPage() {
           <p className="text-muted-foreground mt-1">Manage your laboratory's information and preferences</p>
         </div>
 
+        {!laboratory && (
+          <Alert variant="destructive" className="mb-6">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>No Laboratory Found</AlertTitle>
+            <AlertDescription>
+              You don't have a laboratory linked to your account yet. Please contact an administrator if this is a mistake.
+            </AlertDescription>
+          </Alert>
+        )}
+
         <Tabs defaultValue="general" className="w-full">
           <TabsList className="grid w-full grid-cols-1 md:grid-cols-4 h-auto">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="tests">Test Management</TabsTrigger>
-            <TabsTrigger value="staff">Staff & Access</TabsTrigger>
             <TabsTrigger value="preferences">Preferences</TabsTrigger>
           </TabsList>
 
@@ -144,17 +284,54 @@ export default function LaboratorySettingsPage() {
                     <div className="flex flex-col items-center space-y-3">
                       <Avatar className="h-24 w-24">
                         <AvatarImage src={settings.logo} alt={settings.labName} />
-                        <AvatarFallback>LC</AvatarFallback>
+                        <AvatarFallback>{settings.labName?.substring(0, 2) || "LA"}</AvatarFallback>
                       </Avatar>
-                      <Button variant="outline" size="sm">
-                        <Upload className="mr-2 h-4 w-4" />
-                        Upload Logo
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleFileChange}
+                        className="hidden"
+                        accept="image/*"
+                      />
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={handleLogoClick}
+                        disabled={uploading}
+                      >
+                        {uploading ? (
+                          <span className="flex items-center">
+                            <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Uploading...
+                          </span>
+                        ) : (
+                          <>
+                            <Upload className="mr-2 h-4 w-4" />
+                            Upload Logo
+                          </>
+                        )}
                       </Button>
                     </div>
                     <div className="flex-1 space-y-4">
                       <div className="space-y-2">
                         <Label htmlFor="labName">Laboratory Name</Label>
                         <Input id="labName" name="labName" value={settings.labName} onChange={handleInputChange} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="status">Status</Label>
+                        <Select value={settings.status} onValueChange={handleSelectChange("status")}>
+                          <SelectTrigger id="status">
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="inactive">Inactive</SelectItem>
+                            <SelectItem value="pending">Pending</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
@@ -200,9 +377,21 @@ export default function LaboratorySettingsPage() {
                       rows={3}
                     />
                   </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="testCategories">Test Categories</Label>
+                    <Input
+                      id="testCategories"
+                      name="testCategories"
+                      value={settings.testCategories}
+                      onChange={handleInputChange}
+                      placeholder="Blood,Urine,Imaging,Genetic,Pathology,Specialized,Rapid Tests"
+                    />
+                    <p className="text-sm text-muted-foreground">Separate categories with commas</p>
+                  </div>
                 </CardContent>
                 <CardFooter>
-                  <Button type="submit">
+                  <Button type="submit" disabled={uploading}>
                     <Save className="mr-2 h-4 w-4" />
                     Save Changes
                   </Button>
@@ -215,16 +404,26 @@ export default function LaboratorySettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Test Management</CardTitle>
-                <CardDescription>Manage available tests and pricing</CardDescription>
+                <CardDescription>Manage the tests your laboratory offers</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
+                  {unsavedTestChanges && (
+                    <Alert className="mb-4">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>Unsaved Changes</AlertTitle>
+                      <AlertDescription>
+                        You have unsaved changes. Click "Save Changes" to apply them.
+                      </AlertDescription>
+                    </Alert>
+                  )}
                   <div className="rounded-md border">
                     <table className="w-full">
                       <thead>
                         <tr className="border-b bg-muted/50">
                           <th className="h-10 px-4 text-left align-middle font-medium">Test Name</th>
                           <th className="h-10 px-4 text-left align-middle font-medium">Price ($)</th>
+                          <th className="h-10 px-4 text-right align-middle font-medium">Availability</th>
                           <th className="h-10 px-4 text-right align-middle font-medium">Status</th>
                         </tr>
                       </thead>
@@ -238,13 +437,26 @@ export default function LaboratorySettingsPage() {
                                 value={test.price}
                                 onChange={(e) => handleTestPriceChange(test.id, e.target.value)}
                                 className="w-24 h-8"
+                                disabled={!test.enabled}
                               />
                             </td>
                             <td className="p-4 align-middle text-right">
                               <div className="flex items-center justify-end space-x-2">
                                 <Switch checked={test.enabled} onCheckedChange={handleTestToggle(test.id)} />
                                 <Badge variant={test.enabled ? "success" : "outline"}>
-                                  {test.enabled ? "Active" : "Inactive"}
+                                  {test.enabled ? "Offered" : "Not Offered"}
+                                </Badge>
+                              </div>
+                            </td>
+                            <td className="p-4 align-middle text-right">
+                              <div className="flex items-center justify-end space-x-2">
+                                <Switch 
+                                  checked={test.is_active} 
+                                  onCheckedChange={handleTestActiveToggle(test.id)}
+                                  disabled={!test.enabled}
+                                />
+                                <Badge variant={test.is_active ? "success" : "destructive"}>
+                                  {test.is_active ? "Active" : "Inactive"}
                                 </Badge>
                               </div>
                             </td>
@@ -253,15 +465,10 @@ export default function LaboratorySettingsPage() {
                       </tbody>
                     </table>
                   </div>
-
-                  <Button variant="outline">
-                    <Upload className="mr-2 h-4 w-4" />
-                    Add New Test
-                  </Button>
                 </div>
               </CardContent>
               <CardFooter>
-                <Button>
+                <Button onClick={handleSaveTests} disabled={!unsavedTestChanges}>
                   <Save className="mr-2 h-4 w-4" />
                   Save Changes
                 </Button>
@@ -326,77 +533,6 @@ export default function LaboratorySettingsPage() {
               </CardFooter>
             </Card>
           </TabsContent>
-
-          <TabsContent value="staff" className="space-y-6 mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Staff Management</CardTitle>
-                <CardDescription>Manage laboratory staff and access permissions</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="rounded-md border">
-                    <table className="w-full">
-                      <thead>
-                        <tr className="border-b bg-muted/50">
-                          <th className="h-10 px-4 text-left align-middle font-medium">Name</th>
-                          <th className="h-10 px-4 text-left align-middle font-medium">Role</th>
-                          <th className="h-10 px-4 text-left align-middle font-medium">Email</th>
-                          <th className="h-10 px-4 text-right align-middle font-medium">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {settings.staff.map((person) => (
-                          <tr key={person.id} className="border-b">
-                            <td className="p-4 align-middle">
-                              <div className="flex items-center gap-3">
-                                <Avatar className="h-8 w-8">
-                                  <AvatarImage
-                                    src={`/placeholder.svg?height=32&width=32&text=${person.name.charAt(0)}`}
-                                    alt={person.name}
-                                  />
-                                  <AvatarFallback>{person.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <span>{person.name}</span>
-                              </div>
-                            </td>
-                            <td className="p-4 align-middle">{person.role}</td>
-                            <td className="p-4 align-middle">{person.email}</td>
-                            <td className="p-4 align-middle text-right">
-                              <Badge variant={person.status === "active" ? "success" : "outline"}>
-                                {person.status === "active" ? "Active" : "Inactive"}
-                              </Badge>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <Button variant="outline">
-                    <Upload className="mr-2 h-4 w-4" />
-                    Add Staff Member
-                  </Button>
-                </div>
-              </CardContent>
-              <CardFooter>
-                <Button>
-                  <Save className="mr-2 h-4 w-4" />
-                  Save Changes
-                </Button>
-              </CardFooter>
-            </Card>
-
-            <Alert variant="warning">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Access Control</AlertTitle>
-              <AlertDescription>
-                Staff access permissions are managed by your system administrator. Contact them to modify role-based
-                permissions.
-              </AlertDescription>
-            </Alert>
-          </TabsContent>
-
           <TabsContent value="preferences" className="space-y-6 mt-6">
             <Card>
               <CardHeader>
@@ -523,4 +659,3 @@ export default function LaboratorySettingsPage() {
     </MainLayout>
   )
 }
-

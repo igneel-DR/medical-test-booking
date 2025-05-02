@@ -32,13 +32,5 @@ class UserSeeder extends Seeder
             'password' => bcrypt('password'),
             'role' => 'lab_owner'
         ]);
-
-        // Create doctor user
-        User::create([
-            'name' => 'Doctor',
-            'email' => 'doctor@example.com',
-            'password' => bcrypt('password'),
-            'role' => 'doctor'
-        ]);
     }
 } 

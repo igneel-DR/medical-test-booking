@@ -16,6 +16,7 @@ class LaboratoriesTableSeeder extends Seeder
     {
         DB::table('laboratories')->insert([
             [
+                'user_id' => 3,
                 'name' => 'Alpha Diagnostics',
                 'address' => '123 Medical Street, Cityville',
                 'status' => 'active',
@@ -29,6 +30,7 @@ class LaboratoriesTableSeeder extends Seeder
                 'testCategories' => 'Blood,Urine,Imaging',
             ],
             [
+                'user_id' => 3,
                 'name' => 'Beta Labs',
                 'address' => '456 Health Avenue, Townsville',
                 'status' => 'inactive',
@@ -42,6 +44,7 @@ class LaboratoriesTableSeeder extends Seeder
                 'testCategories' => 'Genetic,Pathology,Specialized',
             ],
             [
+                'user_id' => 3,
                 'name' => 'Gamma Medical Center',
                 'address' => '789 Care Road, Metro City',
                 'status' => 'pending',

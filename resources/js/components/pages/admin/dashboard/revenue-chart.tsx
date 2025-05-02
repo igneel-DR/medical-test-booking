@@ -1,23 +1,17 @@
 import { useEffect, useState } from "react"
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts"
 
-// Mock data for the revenue chart
-const mockData = [
-  { month: "Jan", revenue: 12400 },
-  { month: "Feb", revenue: 15600 },
-  { month: "Mar", revenue: 18200 },
-  { month: "Apr", revenue: 16800 },
-  { month: "May", revenue: 19500 },
-  { month: "Jun", revenue: 22300 },
-  { month: "Jul", revenue: 24100 },
-  { month: "Aug", revenue: 23400 },
-  { month: "Sep", revenue: 25800 },
-  { month: "Oct", revenue: 27200 },
-  { month: "Nov", revenue: 26100 },
-  { month: "Dec", revenue: 28900 },
-]
+// Type definitions for the component props and data
+interface RevenueDataItem {
+  month: string
+  revenue: number
+}
 
-export function RevenueChart() {
+interface RevenueChartProps {
+  data: RevenueDataItem[]
+}
+
+export function RevenueChart({ data }: RevenueChartProps) {
   const [isMounted, setIsMounted] = useState(false)
 
   // Prevent hydration errors with SSR
@@ -31,7 +25,7 @@ export function RevenueChart() {
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={mockData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+      <BarChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} />
         <XAxis dataKey="month" />
         <YAxis tickFormatter={(value) => `$${value / 1000}k`} width={80} />

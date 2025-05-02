@@ -16,11 +16,13 @@ class Appointment extends Model
         'appointment_date',
         'appointment_time',
         'status',
-        'notes'
+        'notes',
+        'pin_code'
     ];
 
     protected $casts = [
         'appointment_date' => 'date',
+        'pin_code' => 'string',
     ];
 
     public function user()
@@ -36,5 +38,15 @@ class Appointment extends Model
     public function laboratory()
     {
         return $this->belongsTo(Laboratory::class);
+    }
+
+    public function patientResult()
+    {
+        return $this->hasOne(PatientResult::class);
+    }
+
+    public function payment()
+    {
+        return $this->hasOne(Payment::class);
     }
 } 

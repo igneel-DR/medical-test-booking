@@ -6,10 +6,21 @@ interface LabGridProps {
   labs: Laboratory[]
   onEditLab: (lab: Laboratory) => void
   onDeleteLab: (lab: Laboratory) => void
+  onViewLabDetails?: (lab: Laboratory) => void
+  onManageLabTests?: (lab: Laboratory) => void
+  onToggleLabStatus?: (lab: Laboratory) => void
   isLoading?: boolean
 }
 
-export function LabGrid({ labs, onEditLab, onDeleteLab, isLoading = false }: LabGridProps) {
+export function LabGrid({ 
+  labs, 
+  onEditLab, 
+  onDeleteLab, 
+  onViewLabDetails,
+  onManageLabTests,
+  onToggleLabStatus,
+  isLoading = false 
+}: LabGridProps) {
   // Loading skeleton
   if (isLoading) {
     return (
@@ -39,7 +50,17 @@ export function LabGrid({ labs, onEditLab, onDeleteLab, isLoading = false }: Lab
           No laboratories found. Try adjusting your search or filters.
         </div>
       ) : (
-        labs.map((lab) => <LabGridItem key={lab.id} lab={lab} onEdit={() => onEditLab(lab)} onDelete={() => onDeleteLab(lab)} />)
+        labs.map((lab) => (
+          <LabGridItem 
+            key={lab.id} 
+            lab={lab} 
+            onEdit={() => onEditLab(lab)} 
+            onDelete={() => onDeleteLab(lab)} 
+            onViewDetails={onViewLabDetails ? () => onViewLabDetails(lab) : undefined}
+            onManageTests={onManageLabTests ? () => onManageLabTests(lab) : undefined}
+            onActivateDeactivate={onToggleLabStatus ? () => onToggleLabStatus(lab) : undefined}
+          />
+        ))
       )}
     </div>
   )

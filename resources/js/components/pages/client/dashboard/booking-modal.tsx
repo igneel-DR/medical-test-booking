@@ -1,43 +1,33 @@
 import { useState } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { format } from "date-fns"
 import { CalendarIcon, ChevronRight, Check, ChevronLeft } from "lucide-react"
-import { cn } from "@/lib/utils"
 import { dashboardApi } from "@/services/api"
 import { toast } from "sonner"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Modal } from "@/components/ui/modal"
-
-interface TestType {
-  id: number
-  name: string
-  price: number
-  description: string
-}
-
-interface Laboratory {
-  id: number
-  name: string
-  address: string
-  rating: number
-}
+import { Laboratory, TestType } from "@/types"
+import StripePaymentForm from "@/components/ui/stripe-payment-form"
+import { Ratings } from "@/components/ui/ratings"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Calendar } from "@/components/ui/calendar"
+import { cn } from "@/lib/utils"
 
 interface TimeSlot {
   id: number
   start_time: string
   end_time: string
+  booked: boolean
 }
 
 interface BookingModalProps {
   open: boolean
   onClose: () => void
   testTypes: TestType[]
+  laboratories: Laboratory[]
   onBook: (data: {
     testTypeId: number
     laboratoryId: number
@@ -46,16 +36,24 @@ interface BookingModalProps {
   }) => void
 }
 
-export default function BookingModal({ open, onClose, testTypes, onBook }: BookingModalProps) {
+export default function BookingModal({ open, onClose, testTypes, laboratories, onBook }: BookingModalProps) {
   const [step, setStep] = useState(1)
   const [selectedTestType, setSelectedTestType] = useState<number | null>(null)
   const [selectedLaboratory, setSelectedLaboratory] = useState<number | null>(null)
   const [date, setDate] = useState<Date | undefined>(undefined)
   const [time, setTime] = useState<string>("")
-  const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([])
   const [loadingTimeSlots, setLoadingTimeSlots] = useState(false)
+  const [paymentProcessing, setPaymentProcessing] = useState(false)
+  const [paymentCompleted, setPaymentCompleted] = useState(false)
+
+  // Get the selected test type object
+  const selectedTestTypeObject = testTypes.find(test => test.id === selectedTestType)
+
+  // Create controlled values for RadioGroups that are always strings, never null
+  const testTypeValue = selectedTestType?.toString() || ""
+  const laboratoryValue = selectedLaboratory?.toString() || ""
 
   const handleDateSelect = async (selectedDate: Date | undefined) => {
     setDate(selectedDate)
@@ -74,21 +72,6 @@ export default function BookingModal({ open, onClose, testTypes, onBook }: Booki
       } finally {
         setLoadingTimeSlots(false)
       }
-    }
-  }
-
-  const fetchTimeSlots = async (selectedDate: string) => {
-    if (!selectedDate || !selectedLaboratory) return
-    
-    try {
-      setLoadingTimeSlots(true)
-      const response = await dashboardApi.getAvailableTimeSlots(selectedDate, selectedLaboratory)
-      setTimeSlots(response.data)
-    } catch (error) {
-      console.error("Error fetching time slots:", error)
-      toast.error("Failed to fetch available time slots")
-    } finally {
-      setLoadingTimeSlots(false)
     }
   }
 
@@ -116,32 +99,56 @@ export default function BookingModal({ open, onClose, testTypes, onBook }: Booki
     setStep(step - 1)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!selectedTestType || !selectedLaboratory || !date || !time) {
-      toast.error("Please fill in all fields")
-      return
-    }
-
+  const handlePaymentSuccess = async () => {
     try {
-      setLoading(true)
-      await onBook({
-        testTypeId: selectedTestType,
-        laboratoryId: selectedLaboratory,
-        date: format(date, 'yyyy-MM-dd'),
-        time: time
-      })
-      onClose()
+      setPaymentProcessing(true)
+      if (!selectedTestType || !selectedLaboratory || !date || !time) {
+        toast.error("Please fill in all fields")
+        return
+      }
+
+      console.log("Payment succeeded - now creating appointment")
+      
+      // Create the appointment after successful payment verification
+      const appointmentData = {
+        test_type_id: selectedTestType,
+        laboratory_id: selectedLaboratory,
+        appointment_date: format(date, 'yyyy-MM-dd'),
+        appointment_time: time
+      }
+      
+      // Call the API to create the appointment
+      //const response = await dashboardApi.createAppointment(appointmentData)
+      
+      //console.log("Appointment created:", response)
+      
+      setPaymentCompleted(true)
+      toast.success("Your appointment has been booked and confirmed!")
+      
+      
+      setTimeout(() => {
+        window.location.reload()
+      }, 2000)
     } catch (error) {
-      toast.error("Failed to book appointment")
-      console.error("Error booking appointment:", error)
+      console.error("Error in handlePaymentSuccess:", error)
+      toast.error("Failed to finalize appointment booking. Please contact support.")
     } finally {
-      setLoading(false)
+      setPaymentProcessing(false)
     }
   }
 
+  const handleResetModal = () => {
+    setStep(1)
+    setSelectedTestType(null)
+    setSelectedLaboratory(null)
+    setDate(undefined)
+    setTime("")
+    setTimeSlots([])
+    onClose()
+  }
+
   return (
-    <Modal open={open} onClose={onClose} className="max-w-2xl">
+    <Modal open={open} onClose={handleResetModal} className="max-w-2xl">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="text-2xl font-bold">Book a Medical Test</h2>
         </div>
@@ -191,7 +198,7 @@ export default function BookingModal({ open, onClose, testTypes, onBook }: Booki
               <div>
                 <h3 className="mb-4 text-lg font-medium">Select Test Type</h3>
                 <RadioGroup
-                  value={selectedTestType?.toString()}
+                  value={testTypeValue}
                   onValueChange={(value) => setSelectedTestType(Number(value))}
                   className="space-y-3"
                 >
@@ -216,68 +223,72 @@ export default function BookingModal({ open, onClose, testTypes, onBook }: Booki
             {step === 2 && (
               <div>
                 <h3 className="mb-4 text-lg font-medium">Select Laboratory</h3>
-                <RadioGroup
-                  value={selectedLaboratory?.toString()}
-                  onValueChange={(value) => setSelectedLaboratory(Number(value))}
-                  className="space-y-3"
-                >
-                  <label
-                    htmlFor="lab1"
-                    className="flex cursor-pointer items-start space-x-2 rounded-md border p-4 transition-all hover:border-primary/50 hover:bg-primary/5"
+                { laboratories.length > 0 ? (
+                  <RadioGroup
+                    value={laboratoryValue}
+                    onValueChange={(value) => setSelectedLaboratory(Number(value))}
+                    className="space-y-3"
                   >
-                    <RadioGroupItem value="1" id="lab1" className="mt-1" />
-                    <div className="flex-1">
-                      <div className="text-base font-medium">LifeCare Diagnostics</div>
-                      <p className="text-sm text-muted-foreground">123 Medical Center Drive</p>
-                      <p className="mt-1 text-sm text-muted-foreground">Rating: 4.8/5</p>
-                    </div>
-                  </label>
-                  <label
-                    htmlFor="lab2"
-                    className="flex cursor-pointer items-start space-x-2 rounded-md border p-4 transition-all hover:border-primary/50 hover:bg-primary/5"
-                  >
-                    <RadioGroupItem value="2" id="lab2" className="mt-1" />
-                    <div className="flex-1">
-                      <div className="text-base font-medium">MedExpress Labs</div>
-                      <p className="text-sm text-muted-foreground">456 Health Street</p>
-                      <p className="mt-1 text-sm text-muted-foreground">Rating: 4.6/5</p>
-                    </div>
-                  </label>
-                  <label
-                    htmlFor="lab3"
-                    className="flex cursor-pointer items-start space-x-2 rounded-md border p-4 transition-all hover:border-primary/50 hover:bg-primary/5"
-                  >
-                    <RadioGroupItem value="3" id="lab3" className="mt-1" />
-                    <div className="flex-1">
-                      <div className="text-base font-medium">Precision Diagnostics</div>
-                      <p className="text-sm text-muted-foreground">789 Test Avenue</p>
-                      <p className="mt-1 text-sm text-muted-foreground">Rating: 4.9/5</p>
-                    </div>
-                  </label>
-                </RadioGroup>
+                    {laboratories.map((lab) => (
+                      <label
+                        key={lab.id}
+                        htmlFor={`lab-${lab.id}`}
+                        className="flex cursor-pointer items-start space-x-2 rounded-md border p-4 transition-all hover:border-primary/50 hover:bg-primary/5"
+                      >
+                        <RadioGroupItem value={lab.id.toString()} id={`lab-${lab.id}`} className="mt-1" />
+                        <div className="flex-1">
+                          <div className="text-base font-medium">{lab.name}</div>
+                          <p className="text-sm text-muted-foreground">{lab.address}</p>
+                          <div className="mt-1">
+                            <Ratings rating={lab.rating} variant="yellow" />
+                          </div>
+                        </div>
+                      </label>
+                    ))}
+                  </RadioGroup>
+                ) : (
+                  <div className="py-4 text-center text-muted-foreground">
+                    No laboratories available
+                  </div>
+                )}
               </div>
             )}
 
             {step === 3 && (
               <div>
-                <h3 className="mb-4 text-lg font-medium">Select Date & Time</h3>
+                <h3 className="mb-4 text-lg font-medium">Select Date</h3>
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="date">Date</Label>
-                    <Input
-                      id="date"
-                      type="date"
-                      value={date ? format(date, 'yyyy-MM-dd') : ''}
-                      onChange={(e) => {
-                        const selectedDate = new Date(e.target.value)
-                        handleDateSelect(selectedDate)
-                      }}
-                      min={format(new Date(), 'yyyy-MM-dd')}
-                      max={format(new Date(new Date().setDate(new Date().getDate() + 30)), 'yyyy-MM-dd')}
-                      className="w-full"
-                    />
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          id="date"
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !date && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {date ? format(date, "MMMM d, yyyy") : <span>Select a date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={date}
+                          onSelect={(newDate) => handleDateSelect(newDate)}
+                          disabled={(date) => 
+                            date < new Date(new Date().setHours(0, 0, 0, 0)) || 
+                            date > new Date(new Date().setDate(new Date().getDate() + 30))
+                          }
+                          className="rounded-md border shadow"
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
-
+                  
                   <div className="space-y-2">
                     <Label htmlFor="time">Time Slot</Label>
                     <Select
@@ -293,19 +304,22 @@ export default function BookingModal({ open, onClose, testTypes, onBook }: Booki
                           <div className="p-2 text-sm text-muted-foreground">
                             Loading time slots...
                           </div>
-                        ) : timeSlots.length > 0 ? (
+                        ) : timeSlots.length === 0 ? (
+                          <div className="p-2 text-sm text-muted-foreground">
+                            No time slots available. Try another date.
+                          </div>
+                        ) : (
                           timeSlots.map((slot) => (
                             <SelectItem 
-                              key={`${slot.id}-${slot.start_time}`} 
+                              key={slot.id} 
                               value={slot.start_time}
+                              disabled={slot.booked}
+                              className={slot.booked ? "text-gray-400 cursor-not-allowed" : ""}
                             >
-                              {`${slot.start_time} - ${slot.end_time}`}
+                              {slot.start_time} - {slot.end_time}
+                              {slot.booked && " (Unavailable)"}
                             </SelectItem>
                           ))
-                        ) : (
-                          <div className="p-2 text-sm text-muted-foreground">
-                            No time slots available for this date
-                          </div>
                         )}
                       </SelectContent>
                     </Select>
@@ -316,59 +330,79 @@ export default function BookingModal({ open, onClose, testTypes, onBook }: Booki
 
             {step === 4 && (
               <div>
-                <h3 className="mb-4 text-lg font-medium">Booking Summary</h3>
-                <div className="space-y-4">
-                  <div className="rounded-md border p-4">
-                    <h4 className="font-medium">Test Details</h4>
-                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                      <div className="text-muted-foreground">Test Type:</div>
-                      <div>{testTypes.find((t) => t.id === selectedTestType)?.name}</div>
-                      <div className="text-muted-foreground">Price:</div>
-                      <div>${Number(testTypes.find((t) => t.id === selectedTestType)?.price).toFixed(2)}</div>
+                <h3 className="mb-4 text-lg font-medium">Review & Pay</h3>
+                <div className="rounded-lg border p-4 mb-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Test Type</p>
+                      <p className="text-base">{selectedTestTypeObject?.name}</p>
                     </div>
-                  </div>
-
-                  <div className="rounded-md border p-4">
-                    <h4 className="font-medium">Laboratory</h4>
-                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                      <div className="text-muted-foreground">Name:</div>
-                      <div>LifeCare Diagnostics</div>
-                      <div className="text-muted-foreground">Address:</div>
-                      <div>123 Medical Center Drive</div>
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Laboratory</p>
+                      <p className="text-base">{laboratories.find(lab => lab.id === selectedLaboratory)?.name}</p>
                     </div>
-                  </div>
-
-                  <div className="rounded-md border p-4">
-                    <h4 className="font-medium">Appointment</h4>
-                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                      <div className="text-muted-foreground">Date:</div>
-                      <div>{date ? format(date, 'PPP') : ''}</div>
-                      <div className="text-muted-foreground">Time:</div>
-                      <div>{time}</div>
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Date</p>
+                      <p className="text-base">{date ? format(date, 'MMMM d, yyyy') : ""}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Time</p>
+                      <p className="text-base">{time}</p>
                     </div>
                   </div>
                 </div>
+                
+                <div className="mt-6">
+                  {selectedTestType && selectedLaboratory && date && time && selectedTestTypeObject && !paymentCompleted && (
+                    <StripePaymentForm
+                      testTypeId={selectedTestType}
+                      laboratoryId={selectedLaboratory}
+                      appointmentDate={format(date, 'yyyy-MM-dd')}
+                      appointmentTime={time}
+                      price={selectedTestTypeObject.price}
+                      testName={selectedTestTypeObject.name}
+                      onPaymentSuccess={handlePaymentSuccess}
+                      disabled={paymentProcessing}
+                    />
+                  )}
+                  
+                  {paymentCompleted && (
+                    <div className="p-4 bg-green-50 text-green-700 rounded-md">
+                      <p className="font-medium">Payment Successful!</p>
+                      <p>Your appointment has been booked and confirmed.</p>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
-          </div>
-
-          {/* Navigation Buttons */}
-          <div className="mt-8 flex justify-between">
-            {step > 1 && (
+          
+          <div className="mt-6 flex items-center justify-between">
+            {step > 1 && !paymentProcessing && !paymentCompleted ? (
               <Button type="button" variant="outline" onClick={handleBack}>
-                <ChevronLeft className="ml-2 h-4 w-4" /> Back
-              </Button>
-            )}
-            {step < 4 ? (
-              <Button type="button" onClick={handleNext} className="ml-auto">
-                Next <ChevronRight className="ml-2 h-4 w-4" />
+                <ChevronLeft className="mr-2 h-4 w-4" />
+                Back
               </Button>
             ) : (
-              <Button type="button" onClick={handleSubmit} disabled={loading} className="ml-auto">
-                {loading ? "Booking..." : "Confirm Booking"}
+              <div></div>
+            )}
+            
+            {step < 4 ? (
+              <Button type="button" onClick={handleNext}>
+                Next
+                <ChevronRight className="ml-2 h-4 w-4" />
+              </Button>
+            ) : (
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={handleResetModal}
+                disabled={paymentProcessing}
+              >
+                Cancel
               </Button>
             )}
           </div>
+        </div>
     </Modal>
   )
 }

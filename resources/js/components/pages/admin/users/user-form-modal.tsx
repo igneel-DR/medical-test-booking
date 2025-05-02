@@ -21,67 +21,64 @@ import type { JSX } from "react/jsx-runtime"
 interface UserFormModalProps {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (data: UserFormData) => void
+  onSubmit: (userData: UserFormData) => void
   title: string
-  user?: User
-  isLoading: boolean
+  user: User | null | undefined
+  isLoading?: boolean
 }
 
-export function UserFormModal({ isOpen, onClose, onSubmit, title, user, isLoading }: UserFormModalProps): JSX.Element {
+export function UserFormModal({ isOpen, onClose, onSubmit, title, user, isLoading = false }: UserFormModalProps): JSX.Element {
   const [formData, setFormData] = useState<UserFormData>({
     id: null,
     name: "",
     email: "",
-    role: "patient",
+    role: "client",
     status: "active",
     phone: "",
   })
   const [errors, setErrors] = useState<FormErrors>({})
+  const [password, setPassword] = useState("")
 
-  // Initialize form with user data if editing
+  // Update form data when user changes
   useEffect(() => {
     if (user) {
       setFormData({
         id: user.id,
-        name: user.name || "",
-        email: user.email || "",
-        role: user.role || "patient",
-        status: user.status || "active",
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        status: user.status,
         phone: user.phone || "",
       })
+      setPassword("")
     } else {
       // Reset form for new user
       setFormData({
         id: null,
         name: "",
         email: "",
-        role: "patient",
+        role: "client",
         status: "active",
         phone: "",
       })
+      setPassword("")
     }
-    setErrors({})
-  }, [user, isOpen])
+  }, [user])
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
-    const { name, value } = e.target
-    setFormData({ ...formData, [name]: value })
-
-    // Clear error when field is edited
-    if (errors[name]) {
-      setErrors({ ...errors, [name]: undefined })
-    }
-  }
-
-  const handleSelectChange = (name: string, value: string): void => {
-    setFormData({ ...formData, [name]: value })
-
-    // Clear error when field is edited
-    if (errors[name]) {
-      setErrors({ ...errors, [name]: undefined })
+  // Handle form field changes
+  const handleChange = (field: keyof UserFormData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }))
+    // Clear error for the field when changed
+    if (errors[field]) {
+      setErrors((prev) => {
+        const newErrors = { ...prev }
+        delete newErrors[field]
+        return newErrors
+      })
     }
   }
 
+  // Validate form before submission
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {}
 
@@ -91,185 +88,156 @@ export function UserFormModal({ isOpen, onClose, onSubmit, title, user, isLoadin
 
     if (!formData.email.trim()) {
       newErrors.email = "Email is required"
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = "Email is invalid"
+    } else if (!isValidEmail(formData.email)) {
+      newErrors.email = "Invalid email format"
     }
 
-    if (!formData.role) {
-      newErrors.role = "Role is required"
-    }
-
-    if (!formData.status) {
-      newErrors.status = "Status is required"
+    if (!user && !password) {
+      newErrors.password = "Password is required for new users"
+    } else if (password && password.length < 8) {
+      newErrors.password = "Password must be at least 8 characters"
     }
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSubmit = (e: React.FormEvent): void => {
-    e.preventDefault()
+  // Email validation
+  const isValidEmail = (email: string): boolean => {
+    return /\S+@\S+\.\S+/.test(email)
+  }
 
+  // Handle form submission
+  const handleSubmit = () => {
     if (validateForm()) {
-      onSubmit(formData)
+      // For a new user, include the password
+      if (!user) {
+        onSubmit({ ...formData, password })
+      } else {
+        // For existing user, only include password if it's changed
+        if (password) {
+          onSubmit({ ...formData, password })
+        } else {
+          onSubmit(formData)
+        }
+      }
     }
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {user ? "Edit user details below." : "Fill in the information for the new user."}
-          </DialogDescription>
         </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-6 py-4">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">
-                Full Name <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="name"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="John Doe"
-                className={errors.name ? "border-red-500" : ""}
-              />
-              <AnimatePresence>
-                {errors.name && (
-                  <motion.p
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="text-sm text-red-500"
-                  >
-                    {errors.name}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email">
-                Email <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="john@example.com"
-                className={errors.email ? "border-red-500" : ""}
-              />
-              <AnimatePresence>
-                {errors.email && (
-                  <motion.p
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="text-sm text-red-500"
-                  >
-                    {errors.email}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number</Label>
-              <Input
-                id="phone"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                placeholder="+1 (555) 123-4567"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="role">
-                  Role <span className="text-red-500">*</span>
-                </Label>
-                <Select value={formData.role} onValueChange={(value) => handleSelectChange("role", value)}>
-                  <SelectTrigger id="role" className={errors.role ? "border-red-500" : ""}>
-                    <SelectValue placeholder="Select role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="patient">Patient</SelectItem>
-                    <SelectItem value="doctor">Doctor</SelectItem>
-                    <SelectItem value="laboratory">Laboratory</SelectItem>
-                    <SelectItem value="medical_assistant">Medical Assistant</SelectItem>
-                  </SelectContent>
-                </Select>
-                <AnimatePresence>
-                  {errors.role && (
-                    <motion.p
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="text-sm text-red-500"
-                    >
-                      {errors.role}
-                    </motion.p>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="status">
-                  Status <span className="text-red-500">*</span>
-                </Label>
-                <Select value={formData.status} onValueChange={(value) => handleSelectChange("status", value)}>
-                  <SelectTrigger id="status" className={errors.status ? "border-red-500" : ""}>
-                    <SelectValue placeholder="Select status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                  </SelectContent>
-                </Select>
-                <AnimatePresence>
-                  {errors.status && (
-                    <motion.p
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="text-sm text-red-500"
-                    >
-                      {errors.status}
-                    </motion.p>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
+        <div className="grid gap-4 py-4">
+          {/* Name field */}
+          <div className="grid gap-2">
+            <Label htmlFor="name">Name</Label>
+            <Input
+              id="name"
+              value={formData.name}
+              onChange={(e) => handleChange("name", e.target.value)}
+              placeholder="Enter full name"
+              disabled={isLoading}
+              className={errors.name ? "border-red-500" : ""}
+            />
+            {errors.name && <p className="text-red-500 text-sm">{errors.name}</p>}
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {user ? "Updating..." : "Creating..."}
-                </>
-              ) : (
-                <>{user ? "Update User" : "Create User"}</>
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
+          {/* Email field */}
+          <div className="grid gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              value={formData.email}
+              onChange={(e) => handleChange("email", e.target.value)}
+              placeholder="Enter email address"
+              disabled={isLoading}
+              className={errors.email ? "border-red-500" : ""}
+            />
+            {errors.email && <p className="text-red-500 text-sm">{errors.email}</p>}
+          </div>
+
+          {/* Password field */}
+          <div className="grid gap-2">
+            <Label htmlFor="password">
+              Password {user ? "(leave blank to keep current)" : ""}
+            </Label>
+            <Input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={user ? "Enter new password" : "Enter password"}
+              disabled={isLoading}
+              className={errors.password ? "border-red-500" : ""}
+            />
+            {errors.password && <p className="text-red-500 text-sm">{errors.password}</p>}
+          </div>
+
+          {/* Phone field */}
+          <div className="grid gap-2">
+            <Label htmlFor="phone">Phone (optional)</Label>
+            <Input
+              id="phone"
+              value={formData.phone}
+              onChange={(e) => handleChange("phone", e.target.value)}
+              placeholder="Enter phone number"
+              disabled={isLoading}
+            />
+          </div>
+
+          {/* Role field */}
+          <div className="grid gap-2">
+            <Label htmlFor="role">Role</Label>
+            <Select
+              value={formData.role}
+              onValueChange={(value) => handleChange("role", value as User["role"])}
+              disabled={isLoading}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select role" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="patient">Patient</SelectItem>
+                <SelectItem value="laboratory">Laboratory</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+              </SelectContent>
+            </Select>
+            {errors.role && <p className="text-red-500 text-sm">{errors.role}</p>}
+          </div>
+
+          {/* Status field */}
+          <div className="grid gap-2">
+            <Label htmlFor="status">Status</Label>
+            <Select
+              value={formData.status}
+              onValueChange={(value) => handleChange("status", value as User["status"])}
+              disabled={isLoading}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+            {errors.status && <p className="text-red-500 text-sm">{errors.status}</p>}
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={isLoading}>
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {user ? "Update User" : "Add User"}
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   )

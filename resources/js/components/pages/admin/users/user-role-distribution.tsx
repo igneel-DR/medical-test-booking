@@ -1,95 +1,103 @@
-import { motion } from "framer-motion"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts"
-import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart"
-import type { User } from "./types"
-import { JSX } from "react"
+import { Doughnut } from "react-chartjs-2"
+import {
+  Chart as ChartJS,
+  ArcElement,
+  Tooltip,
+  Legend,
+  ChartData,
+  ChartOptions,
+} from "chart.js"
 
-interface UserRoleDistributionProps {
-  users: User[]
+// Register Chart.js components
+ChartJS.register(ArcElement, Tooltip, Legend)
+
+export interface UserRoleDistributionProps {
+  data: Array<{ name: string; value: number }>
 }
 
-export function UserRoleDistribution({ users }: UserRoleDistributionProps): JSX.Element {
-  // Calculate role distribution
-  const roleCount = {
-    patient: users.filter((user) => user.role === "patient").length,
-    doctor: users.filter((user) => user.role === "doctor").length,
-    laboratory: users.filter((user) => user.role === "laboratory").length,
-    medical_assistant: users.filter((user) => user.role === "medical_assistant").length,
-  }
-
-  const data = [
-    { name: "Patients", value: roleCount.patient, color: "hsl(var(--chart-1))" },
-    { name: "Doctors", value: roleCount.doctor, color: "hsl(var(--chart-2))" },
-    { name: "Laboratories", value: roleCount.laboratory, color: "hsl(var(--chart-3))" },
-    { name: "Medical Assistants", value: roleCount.medical_assistant, color: "hsl(var(--chart-4))" },
-  ]
-
-  return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+export function UserRoleDistribution({ data }: UserRoleDistributionProps) {
+  // Extract values for chart
+  const labels = data.map(item => item.name);
+  const values = data.map(item => item.value);
+  
+  // Skip rendering if no data
+  if (values.reduce((a, b) => a + b, 0) === 0) {
+    return (
       <Card>
         <CardHeader>
           <CardTitle>User Role Distribution</CardTitle>
           <CardDescription>Breakdown of users by role</CardDescription>
         </CardHeader>
-        <CardContent>
-          <ChartContainer
-            config={{
-              patient: {
-                label: "Patients",
-                color: "hsl(var(--chart-1))",
-              },
-              doctor: {
-                label: "Doctors",
-                color: "hsl(var(--chart-2))",
-              },
-              laboratory: {
-                label: "Laboratories",
-                color: "hsl(var(--chart-3))",
-              },
-              medical_assistant: {
-                label: "Medical Assistants",
-                color: "hsl(var(--chart-4))",
-              },
-            }}
-            className="h-[300px]"
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={data}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={2}
-                  dataKey="value"
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  labelLine={false}
-                >
-                  {data.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip content={<ChartTooltipContent />} />
-              </PieChart>
-            </ResponsiveContainer>
-          </ChartContainer>
-
-          <div className="mt-4 grid grid-cols-2 gap-4">
-            {data.map((role) => (
-              <div key={role.name} className="flex items-center">
-                <div className="mr-2 h-3 w-3 rounded-full" style={{ backgroundColor: role.color }} />
-                <div className="text-sm">
-                  <span className="font-medium">{role.name}:</span> {role.value} (
-                  {((role.value / users.length) * 100).toFixed(1)}%)
-                </div>
-              </div>
-            ))}
-          </div>
+        <CardContent className="flex items-center justify-center h-[300px]">
+          <p className="text-muted-foreground">No user data available</p>
         </CardContent>
       </Card>
-    </motion.div>
+    )
+  }
+
+  const chartData: ChartData<"doughnut"> = {
+    labels,
+    datasets: [
+      {
+        label: "Users",
+        data: values,
+        backgroundColor: [
+          "rgba(53, 162, 235, 0.7)",
+          "rgba(255, 99, 132, 0.7)",
+          "rgba(255, 206, 86, 0.7)",
+          "rgba(75, 192, 192, 0.7)",
+        ],
+        borderColor: [
+          "rgba(53, 162, 235, 1)",
+          "rgba(255, 99, 132, 1)",
+          "rgba(255, 206, 86, 1)",
+          "rgba(75, 192, 192, 1)",
+        ],
+        borderWidth: 1,
+      },
+    ],
+  }
+
+  const options: ChartOptions<"doughnut"> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: "bottom",
+        labels: {
+          padding: 20,
+          usePointStyle: true,
+          pointStyle: "circle",
+        },
+      },
+      tooltip: {
+        callbacks: {
+          label: function(context) {
+            const total = context.dataset.data.reduce((a: number, b: number) => a + b, 0) as number;
+            const value = context.raw as number;
+            const percentage = ((value / total) * 100).toFixed(1);
+            return `${context.label}: ${value} (${percentage}%)`;
+          }
+        }
+      }
+    },
+    cutout: "70%",
+  }
+
+  console.log(chartData);
+  
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>User Role Distribution</CardTitle>
+        <CardDescription>Breakdown of users by role</CardDescription>
+      </CardHeader>
+      <CardContent className="h-[300px]">
+        <Doughnut data={chartData} options={options} />
+      </CardContent>
+    </Card>
   )
 }
 

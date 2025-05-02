@@ -1,22 +1,13 @@
 import { CalendarDays, FileText, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
-
-interface TestHistoryItem {
-  id: number
-  testName: string
-  labName: string
-  date: string
-  status: "completed" | "pending" | "cancelled"
-  result: "normal" | "abnormal"
-  reportUrl: string
-}
+import { TestHistoryItem } from "@/types"
 
 interface RecentTestResultsProps {
   testResults: TestHistoryItem[]
   onViewAllResults: () => void
 }
 
-export default function RecentTestResults({ testResults, onViewAllResults }: RecentTestResultsProps) {
+export default function RecentTestResults({ testResults, onViewAllResults }: RecentTestResultsProps) {  
   return (
     <div className="rounded-xl border bg-card shadow-sm">
       <div className="p-6">
@@ -29,26 +20,26 @@ export default function RecentTestResults({ testResults, onViewAllResults }: Rec
             <div key={test.id} className="flex items-start gap-4 pb-4 border-b last:border-0">
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-full ${
-                  test.result === "normal" ? "bg-green-100" : "bg-red-100"
+                  test.status === "normal" ? "bg-green-100" : "bg-red-100"
                 }`}
               >
-                <FileText className={`h-5 w-5 ${test.result === "normal" ? "text-green-600" : "text-red-600"}`} />
+                <FileText className={`h-5 w-5 ${test.status === "normal" ? "text-green-600" : "text-red-600"}`} />
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between">
-                  <p className="font-medium">{test.testName}</p>
+                  <p className="font-medium">{test.test_name}</p>
                   <span
                     className={`text-xs px-2 py-1 rounded-full ${
-                      test.result === "normal" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+                      test.status === "normal" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
                     }`}
                   >
-                    {test.result === "normal" ? "Normal" : "Abnormal"}
+                    {test.status === "normal" ? "Normal" : "Abnormal"}
                   </span>
                 </div>
-                <p className="text-sm text-muted-foreground">{test.labName}</p>
+                <p className="text-sm text-muted-foreground">{test.lab_name}</p>
                 <div className="mt-2 flex items-center text-sm text-muted-foreground">
                   <CalendarDays className="mr-1 h-3 w-3" />
-                  <span>{new Date(test.date).toLocaleDateString()}</span>
+                  <span>{new Date(test.collection_date).toLocaleDateString()}</span>
                 </div>
               </div>
             </div>

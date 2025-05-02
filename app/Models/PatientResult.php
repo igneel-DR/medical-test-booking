@@ -23,6 +23,7 @@ class PatientResult extends Model
         'recommendations',
         'notes',
         'test_type_id',
+        'appointment_id',
         'result',
         'report_url'
     ];
@@ -46,5 +47,15 @@ class PatientResult extends Model
     public function testType()
     {
         return $this->belongsTo(TestType::class);
+    }
+
+    public function appointment()
+    {
+        return $this->belongsTo(Appointment::class);
+    }
+
+    public function laboratory()
+    {
+        return $this->belongsTo(Laboratory::class);
     }
 } 

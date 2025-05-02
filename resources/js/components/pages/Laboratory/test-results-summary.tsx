@@ -14,9 +14,10 @@ export interface TestResult {
   patientId: string
   testName: string
   date: string
-  status: "completed" | "pending" | "in_progress"
+  status: "normal" | "abnormal"
   resultData?: Record<string, any>
   referenceRanges?: Record<string, { min: number; max: number; unit: string }>
+  processingStatus: "completed" | "pending" | "in_progress"
 }
 
 interface TestResultsSummaryProps {

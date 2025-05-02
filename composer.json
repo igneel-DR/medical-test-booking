@@ -16,6 +16,10 @@
         "laravel/sanctum": "^4.0",
         "laravel/socialite": "^5.19",
         "laravel/tinker": "^2.10.1",
+        "league/csv": "^9.23",
+        "predis/predis": "2.0",
+        "pusher/pusher-php-server": "^7.2",
+        "stripe/stripe-php": "^17.1",
         "tightenco/ziggy": "^2.4"
     },
     "require-dev": {

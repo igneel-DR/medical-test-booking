@@ -29,9 +29,21 @@ interface LabListItemProps {
   onToggleExpand: (labId: number) => void
   onEdit: () => void
   onDelete: () => void
+  onViewDetails?: () => void
+  onManageTests?: () => void
+  onActivateDeactivate?: () => void
 }
 
-export function LabListItem({ lab, isExpanded, onToggleExpand, onEdit, onDelete }: LabListItemProps) {
+export function LabListItem({ 
+  lab, 
+  isExpanded, 
+  onToggleExpand, 
+  onEdit, 
+  onDelete,
+  onViewDetails, 
+  onManageTests, 
+  onActivateDeactivate 
+}: LabListItemProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active":
@@ -84,26 +96,26 @@ export function LabListItem({ lab, isExpanded, onToggleExpand, onEdit, onDelete 
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={onViewDetails}>
                 <Eye className="mr-2 h-4 w-4" /> View Details
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onEdit}>
                 <Edit className="mr-2 h-4 w-4" /> Edit
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={onManageTests}>
                 <Settings className="mr-2 h-4 w-4" /> Manage Tests
               </DropdownMenuItem>
               {lab.status === "active" ? (
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={onActivateDeactivate}>
                   <XCircle className="mr-2 h-4 w-4" /> Deactivate
                 </DropdownMenuItem>
               ) : (
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={onActivateDeactivate}>
                   <CheckCircle className="mr-2 h-4 w-4" /> Activate
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-red-600"  onClick={onDelete}>
+              <DropdownMenuItem className="text-red-600" onClick={onDelete}>
                 <Trash2 className="mr-2 h-4 w-4" /> Delete
               </DropdownMenuItem>
             </DropdownMenuContent>

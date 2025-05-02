@@ -1,23 +1,19 @@
 import { useEffect, useState } from "react"
 import { Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts"
 
-// Mock data for the user growth chart
-const mockData = [
-  { month: "Jan", patients: 120, doctors: 15, labs: 5 },
-  { month: "Feb", patients: 150, doctors: 18, labs: 6 },
-  { month: "Mar", patients: 200, doctors: 22, labs: 7 },
-  { month: "Apr", patients: 280, doctors: 25, labs: 8 },
-  { month: "May", patients: 350, doctors: 30, labs: 10 },
-  { month: "Jun", patients: 410, doctors: 34, labs: 12 },
-  { month: "Jul", patients: 490, doctors: 38, labs: 14 },
-  { month: "Aug", patients: 550, doctors: 42, labs: 15 },
-  { month: "Sep", patients: 620, doctors: 45, labs: 17 },
-  { month: "Oct", patients: 700, doctors: 48, labs: 19 },
-  { month: "Nov", patients: 780, doctors: 52, labs: 21 },
-  { month: "Dec", patients: 850, doctors: 55, labs: 23 },
-]
+// Type definitions for the component props and data
+interface UserGrowthDataItem {
+  month: string
+  patients: number
+  doctors: number
+  labs: number
+}
 
-export function UserGrowthChart() {
+interface UserGrowthChartProps {
+  data: UserGrowthDataItem[]
+}
+
+export function UserGrowthChart({ data }: UserGrowthChartProps) {
   const [isMounted, setIsMounted] = useState(false)
 
   // Prevent hydration errors with SSR
@@ -31,7 +27,7 @@ export function UserGrowthChart() {
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={mockData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+      <LineChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" />
         <XAxis dataKey="month" />
         <YAxis />

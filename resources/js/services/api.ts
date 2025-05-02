@@ -32,7 +32,8 @@ api.interceptors.response.use(
 
 export const dashboardApi = {
     // These are safe to use with axios
-    getTestTypes: () => api.get('/test-types'),
+    getTestTypes: () => api.get('/client/test-types'),
+    getLaboratories: () => api.get('/laboratories'),
     getAvailableTimeSlots: (date: string, laboratoryId: number) =>
         api.get('/time-slots', { params: { date, laboratory_id: laboratoryId } }),
     getAppointments: () => api.get('/appointments'),
@@ -55,11 +56,17 @@ export const dashboardApi = {
             status?: 'pending' | 'confirmed' | 'cancelled' | 'completed';
         }
     ) => {
-        api.put(route('appointments.update', id), data);
+        return api.put(`/appointments/${id}`, data);
     },
 
     cancelAppointment: (id: number) => {
-        api.delete(route('appointments.destroy', id));
+        return api.delete(`/appointments/${id}`);
+    },
+    
+    // Function to download invoice - opens in new window
+    downloadInvoice: (paymentId: number) => {
+        // Using window.open for direct download instead of axios
+        window.open(`/payments/${paymentId}/invoice`, '_blank');
     },
 };
 

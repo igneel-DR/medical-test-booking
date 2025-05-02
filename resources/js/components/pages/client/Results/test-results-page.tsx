@@ -69,18 +69,19 @@ export default function TestResultsPage({ initialResults = { data: [], current_p
 
   // Filter results based on search query
   const filteredResults = initialResults.data.filter(
-    (result) =>
-      result.testName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      result.labName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      result.doctor.toLowerCase().includes(searchQuery.toLowerCase()),
+    (result) => {
+      const query = searchQuery.toLowerCase();
+      return (
+        (result.testName?.toLowerCase() || '').includes(query) ||
+        (result.labName?.toLowerCase() || '').includes(query) ||
+        (result.doctor?.toLowerCase() || '').includes(query)
+      );
+    }
   )
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page)
-    router.get(route('client.results.index'), { page }, {
-      preserveState: true,
-      preserveScroll: true,
-    })
+   
   }
 
   const handleViewDetails = async (id: number) => {

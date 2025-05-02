@@ -1,121 +1,97 @@
-import { JSX, useState } from "react"
-import { motion } from "framer-motion"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
-import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import type { User } from "./types"
+import { Bar } from "react-chartjs-2"
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Title,
+  Tooltip,
+  Legend,
+  ChartOptions,
+} from "chart.js"
 
-interface UserActivityChartProps {
-  users: User[]
+// Register Chart.js components
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
+
+export interface UserActivityChartProps {
+  data: Array<{ month: string; count: number }>
 }
 
-interface ActivityData {
-  name: string
-  active: number
-  inactive: number
-}
+export function UserActivityChart({ data }: UserActivityChartProps) {
+  // Skip rendering if no data
+  if (data.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>User Activity</CardTitle>
+          <CardDescription>Monthly user registrations</CardDescription>
+        </CardHeader>
+        <CardContent className="flex items-center justify-center h-[300px]">
+          <p className="text-muted-foreground">No activity data available</p>
+        </CardContent>
+      </Card>
+    )
+  }
 
-export function UserActivityChart({ users }: UserActivityChartProps): JSX.Element {
-  const [timeRange, setTimeRange] = useState<string>("week")
+  const chartData = {
+    labels: data.map(item => item.month),
+    datasets: [
+      {
+        label: "New Users",
+        data: data.map(item => item.count),
+        backgroundColor: "rgba(99, 102, 241, 0.5)",
+        borderColor: "rgb(99, 102, 241)",
+        borderWidth: 1,
+        borderRadius: 4,
+      },
+    ],
+  }
 
-  // Mock data for user activity
-  const weeklyData: ActivityData[] = [
-    { name: "Mon", active: 24, inactive: 5 },
-    { name: "Tue", active: 30, inactive: 8 },
-    { name: "Wed", active: 28, inactive: 7 },
-    { name: "Thu", active: 32, inactive: 6 },
-    { name: "Fri", active: 35, inactive: 5 },
-    { name: "Sat", active: 22, inactive: 3 },
-    { name: "Sun", active: 18, inactive: 2 },
-  ]
-
-  const monthlyData: ActivityData[] = [
-    { name: "Week 1", active: 120, inactive: 25 },
-    { name: "Week 2", active: 145, inactive: 30 },
-    { name: "Week 3", active: 135, inactive: 28 },
-    { name: "Week 4", active: 150, inactive: 22 },
-  ]
-
-  const yearlyData: ActivityData[] = [
-    { name: "Jan", active: 150, inactive: 30 },
-    { name: "Feb", active: 160, inactive: 35 },
-    { name: "Mar", active: 170, inactive: 32 },
-    { name: "Apr", active: 180, inactive: 28 },
-    { name: "May", active: 190, inactive: 25 },
-    { name: "Jun", active: 200, inactive: 20 },
-    { name: "Jul", active: 210, inactive: 18 },
-    { name: "Aug", active: 220, inactive: 15 },
-    { name: "Sep", active: 230, inactive: 12 },
-    { name: "Oct", active: 240, inactive: 10 },
-    { name: "Nov", active: 250, inactive: 8 },
-    { name: "Dec", active: 260, inactive: 5 },
-  ]
-
-  const getChartData = (): ActivityData[] => {
-    switch (timeRange) {
-      case "week":
-        return weeklyData
-      case "month":
-        return monthlyData
-      case "year":
-        return yearlyData
-      default:
-        return weeklyData
-    }
+  const options: ChartOptions<"bar"> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false,
+      },
+      tooltip: {
+        callbacks: {
+          label: function(context) {
+            return `New Users: ${context.raw}`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: {
+          display: false,
+        },
+      },
+      y: {
+        beginAtZero: true,
+        ticks: {
+          precision: 0,
+        },
+        grid: {
+          lineWidth: 1,
+          color: 'rgba(0, 0, 0, 0.1)',
+        },
+      },
+    },
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.1 }}
-    >
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <div className="space-y-1">
-            <CardTitle>User Activity</CardTitle>
-            <CardDescription>Active vs. inactive users over time</CardDescription>
-          </div>
-          <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-[120px]">
-              <SelectValue placeholder="Select range" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="week">Week</SelectItem>
-              <SelectItem value="month">Month</SelectItem>
-              <SelectItem value="year">Year</SelectItem>
-            </SelectContent>
-          </Select>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer
-            config={{
-              active: {
-                label: "Active Users",
-                color: "hsl(var(--chart-1))",
-              },
-              inactive: {
-                label: "Inactive Users",
-                color: "hsl(var(--chart-2))",
-              },
-            }}
-            className="h-[300px]"
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={getChartData()} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="active" fill="var(--color-active)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="inactive" fill="var(--color-inactive)" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartContainer>
-        </CardContent>
-      </Card>
-    </motion.div>
+    <Card>
+      <CardHeader>
+        <CardTitle>User Activity</CardTitle>
+        <CardDescription>Monthly user registrations</CardDescription>
+      </CardHeader>
+      <CardContent className="h-[300px]">
+        <Bar data={chartData} options={options} />
+      </CardContent>
+    </Card>
   )
 }
 

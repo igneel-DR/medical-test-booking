@@ -10,10 +10,23 @@ interface LabTableProps {
   onToggleExpand: (labId: number) => void
   onEditLab: (lab: Laboratory) => void
   onDeleteLab: (lab: Laboratory) => void
+  onViewLabDetails?: (lab: Laboratory) => void
+  onManageLabTests?: (lab: Laboratory) => void
+  onToggleLabStatus?: (lab: Laboratory) => void
   isLoading?: boolean
 }
 
-export function LabTable({ labs, expandedLabs, onToggleExpand, onEditLab, onDeleteLab, isLoading = false }: LabTableProps) {
+export function LabTable({ 
+  labs, 
+  expandedLabs, 
+  onToggleExpand, 
+  onEditLab, 
+  onDeleteLab, 
+  onViewLabDetails,
+  onManageLabTests,
+  onToggleLabStatus,
+  isLoading = false 
+}: LabTableProps) {
   // Loading skeleton
   if (isLoading) {
     return (
@@ -87,6 +100,9 @@ export function LabTable({ labs, expandedLabs, onToggleExpand, onEditLab, onDele
                   onToggleExpand={onToggleExpand}
                   onEdit={() => onEditLab(lab)}
                   onDelete={() => onDeleteLab(lab)}
+                  onViewDetails={onViewLabDetails ? () => onViewLabDetails(lab) : undefined}
+                  onManageTests={onManageLabTests ? () => onManageLabTests(lab) : undefined}
+                  onActivateDeactivate={onToggleLabStatus ? () => onToggleLabStatus(lab) : undefined}
                 />
                 {expandedLabs.includes(lab.id) && (
                   <tr className="bg-muted/20 border-b">

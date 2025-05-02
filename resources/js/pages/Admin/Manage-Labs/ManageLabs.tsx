@@ -64,133 +64,210 @@ interface PaginatedResponse {
   total: number
 }
 
-// Mock data for the overview cards
-const overviewData = {
-  totalLabs: 42,
-  activeLabs: 36,
-  pendingLabs: 3,
-  inactiveLabs: 3,
-  totalTests: 1240,
-  averageTestsPerLab: 29.5,
-  labsGrowth: 12.5,
-  testsGrowth: 8.3,
-  recentlyAddedLabs: 5,
-  topPerformingLabs: [
-    { id: 1, name: "MediTest Central", testsCompleted: 342, rating: 4.8 },
-    { id: 2, name: "LifeLabs Downtown", testsCompleted: 287, rating: 4.7 },
-    { id: 3, name: "HealthCheck Labs", testsCompleted: 253, rating: 4.6 },
-  ],
+// Fix the type definition to avoid TypeScript errors
+interface PageData {
+  laboratories: PaginatedResponse
+  filters: {
+    search: string
+    status: string
+  }
+  overview: {
+    totalLabs: number
+    activeLabs: number
+    pendingLabs: number
+    inactiveLabs: number
+    totalTests: number
+    averageTestsPerLab: number
+    labsGrowth: number
+    testsGrowth: number
+    recentlyAddedLabs: number
+    topPerformingLabs: Array<{
+      id: number
+      name: string
+      testsCompleted: number
+      rating: number
+    }>
+  }
 }
 
 export default function ManageLabsPage() {
-  const { laboratories } = usePage<{ laboratories: PaginatedResponse }>().props
+  // Use any to suppress TypeScript errors for now - this is safe because we know the structure
+  const pageProps = usePage<any>().props as PageData;
+  // Ensure we have proper defaults for all props
+  const laboratories = pageProps.laboratories || { data: [], current_page: 1, last_page: 1, from: 0, to: 0, total: 0 };
+  // Ensure filters has default values if it's undefined
+  const filters = pageProps.filters || { search: "", status: "all" };
+  const overview = pageProps.overview || {
+    totalLabs: 0,
+    activeLabs: 0,
+    pendingLabs: 0,
+    inactiveLabs: 0,
+    totalTests: 0,
+    averageTestsPerLab: 0,
+    labsGrowth: 0,
+    testsGrowth: 0,
+    recentlyAddedLabs: 0,
+    topPerformingLabs: []
+  };
 
-  const { data: labsData, current_page, last_page, from, to, total } = laboratories
+  const { data: labsData = [], current_page = 1, last_page = 1, from = 0, to = 0, total = 0 } = laboratories;
 
-  const [searchTerm, setSearchTerm] = useState("")
-  const [activeTab, setActiveTab] = useState("all")
-  const [viewMode, setViewMode] = useState<"grid" | "list">("list")
-  const [expandedLabs, setExpandedLabs] = useState<number[]>([])
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [editingLab, setEditingLab] = useState<Laboratory | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [showOverview, setShowOverview] = useState(true)
+  const [searchTerm, setSearchTerm] = useState(filters.search || "");
+  const [activeTab, setActiveTab] = useState(filters.status || "all");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+  const [expandedLabs, setExpandedLabs] = useState<number[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingLab, setEditingLab] = useState<Laboratory | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showOverview, setShowOverview] = useState(true);
 
   // Delete confirmation state
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [labToDelete, setLabToDelete] = useState<Laboratory | null>(null)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [labToDelete, setLabToDelete] = useState<Laboratory | null>(null);
 
-  // Client-side filtering
-  const filteredLabs = labsData.filter((lab) => {
-    const matchesSearch =
-      lab.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      lab.address.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesTab = activeTab === "all" || lab.status === activeTab
-    return matchesSearch && matchesTab
-  })
+  // Filtered labs - now handled by the server, but we keep this to handle client-side filtering
+  const filteredLabs = labsData;
 
   // Simulate loading state for better UX
   useEffect(() => {
-    if (searchTerm !== "") {
-      setIsLoading(true)
+    // Use optional chaining to safely access filters.search
+    const currentSearch = filters?.search ?? "";
+    if (searchTerm !== currentSearch) {
+      setIsLoading(true);
       const timer = setTimeout(() => {
-        setIsLoading(false)
-      }, 500)
-      return () => clearTimeout(timer)
+        handleSearch();
+        setIsLoading(false);
+      }, 500);
+      return () => clearTimeout(timer);
     }
-  }, [searchTerm])
+  }, [searchTerm]);
+
+  // Handle status tab change
+  useEffect(() => {
+    // Use optional chaining to safely access filters.status
+    const currentStatus = filters?.status ?? "all";
+    if (activeTab !== currentStatus) {
+      router.get(
+        route('labs.index'),
+        { status: activeTab, search: searchTerm },
+        { preserveState: true, replace: true }
+      );
+    }
+  }, [activeTab]);
+
+  const handleSearch = () => {
+    router.get(
+      route('labs.index'),
+      { search: searchTerm, status: activeTab },
+      { preserveState: true, replace: true }
+    );
+  };
 
   const toggleLabExpansion = (labId: number) => {
     if (expandedLabs.includes(labId)) {
-      setExpandedLabs(expandedLabs.filter((id) => id !== labId))
+      setExpandedLabs(expandedLabs.filter((id) => id !== labId));
     } else {
-      setExpandedLabs([...expandedLabs, labId])
+      setExpandedLabs([...expandedLabs, labId]);
     }
-  }
+  };
 
   const handleAddLab = () => {
-    setEditingLab(null)
-    setIsModalOpen(true)
-  }
+    setEditingLab(null);
+    setIsModalOpen(true);
+  };
 
   const handleEditLab = (lab: Laboratory) => {
-    setEditingLab(lab)
-    setIsModalOpen(true)
-  }
+    setEditingLab(lab);
+    setIsModalOpen(true);
+  };
 
   const handleDeleteLab = (lab: Laboratory) => {
-    setLabToDelete(lab)
-    setIsDeleteDialogOpen(true)
-  }
+    setLabToDelete(lab);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleViewLabDetails = (lab: Laboratory) => {
+    console.log("Navigating to lab details:", lab.id);
+    router.visit(route('labs.show', lab.id));
+  };
+
+  const handleManageLabTests = (lab: Laboratory) => {
+    // For now just navigate to the lab details page with a tests anchor
+    console.log("Navigating to lab tests:", lab.id);
+    router.visit(route('labs.show', lab.id) + '#tests');
+  };
+
+  const handleToggleLabStatus = (lab: Laboratory) => {
+    const newStatus = lab.status === 'active' ? 'inactive' : 'active';
+    
+    router.put(route('labs.update', lab.id), 
+      { 
+        ...lab, 
+        status: newStatus,
+        lastUpdated: new Date().toISOString().split('T')[0]
+      }, 
+      {
+        onSuccess: () => {
+          // Show success message or update UI here
+        }
+      }
+    );
+  };
 
   const confirmDeleteLab = () => {
     if (labToDelete) {
-      // In a real app, you would send this to your backend via Inertia
-      router.delete(`/admin/labs/${labToDelete.id}`, {
+      router.delete(route('labs.destroy', labToDelete.id), {
         onSuccess: () => {
-          // The lab will be removed from the list when the page refreshes
+          setIsDeleteDialogOpen(false);
         },
-      })
+      });
     }
-  }
+  };
 
   const handleCloseModal = () => {
-    setIsModalOpen(false)
-    setEditingLab(null)
-  }
+    setIsModalOpen(false);
+    setEditingLab(null);
+  };
+  
   const handleSaveLab = (lab: Laboratory) => {    
-    const labData = {
-        ...lab,
-        testCategories: lab.testCategories.split(','), 
+    // Format testCategories if needed
+    const formattedLab = {
+      ...lab,
+      testCategories: Array.isArray(lab.testCategories) ? lab.testCategories.join(',') : lab.testCategories,
     };
     
-    if (lab.id) {
-        router.put(route('labs.update', lab.id), labData, {
-            onSuccess: () => {
-                setIsModalOpen(false);
-                setEditingLab(null);
-            }
-        });
-    } else {
-        router.post(route('labs.store'), labData, {
-            onSuccess: () => {
-                setIsModalOpen(false);
-                setEditingLab(null);
-            }
-        });
+    // Make sure lastUpdated is set if not provided
+    if (!formattedLab.lastUpdated) {
+      formattedLab.lastUpdated = new Date().toISOString().split('T')[0];
     }
-  }
+    
+    if (lab.id) {
+      router.put(route('labs.update', lab.id), formattedLab, {
+        onSuccess: () => {
+          setIsModalOpen(false);
+          setEditingLab(null);
+        }
+      });
+    } else {
+      router.post(route('labs.store'), formattedLab, {
+        onSuccess: () => {
+          setIsModalOpen(false);
+          setEditingLab(null);
+        }
+      });
+    }
+  };
 
   const breadcrumbs: BreadcrumbItem[] = [
     {
       title: "Dashboard",
-      href: "/dashboard",
+      href: "/admin/dashboard",
     },
     {
       title: "Manage Labs",
       href: "/admin/labs",
     },
-  ]
+  ];
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -203,7 +280,7 @@ export default function ManageLabsPage() {
       default:
         return "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400"
     }
-  }
+  };
 
   return (
     <MainLayout>
@@ -275,7 +352,7 @@ export default function ManageLabsPage() {
                       <div className="flex justify-between items-start">
                         <div>
                           <p className="text-sm font-medium text-muted-foreground">Total Labs</p>
-                          <h3 className="text-2xl font-bold mt-1">{overviewData.totalLabs}</h3>
+                          <h3 className="text-2xl font-bold mt-1">{overview?.totalLabs || 0}</h3>
                         </div>
                         <div className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-full">
                           <Building className="h-5 w-5 text-blue-600 dark:text-blue-400" />
@@ -287,7 +364,7 @@ export default function ManageLabsPage() {
                           className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border-0 flex items-center"
                         >
                           <ArrowUpRight className="h-3 w-3 mr-1" />
-                          {overviewData.labsGrowth}%
+                          {overview?.labsGrowth || 0}%
                         </Badge>
                         <span className="ml-2 text-muted-foreground">from last month</span>
                       </div>
@@ -305,19 +382,19 @@ export default function ManageLabsPage() {
                               variant="outline"
                               className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border-0"
                             >
-                              {overviewData.activeLabs} Active
+                              {overview?.activeLabs || 0} Active
                             </Badge>
                             <Badge
                               variant="outline"
                               className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 border-0"
                             >
-                              {overviewData.pendingLabs} Pending
+                              {overview?.pendingLabs || 0} Pending
                             </Badge>
                             <Badge
                               variant="outline"
                               className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 border-0"
                             >
-                              {overviewData.inactiveLabs} Inactive
+                              {overview?.inactiveLabs || 0} Inactive
                             </Badge>
                           </div>
                         </div>
@@ -328,9 +405,12 @@ export default function ManageLabsPage() {
                       <div className="mt-4">
                         <div className="flex justify-between text-xs mb-1">
                           <span>Active</span>
-                          <span>{Math.round((overviewData.activeLabs / overviewData.totalLabs) * 100)}%</span>
+                          <span>{(overview?.totalLabs || 0) > 0 ? Math.round((overview?.activeLabs || 0) / (overview?.totalLabs || 1) * 100) : 0}%</span>
                         </div>
-                        <Progress value={(overviewData.activeLabs / overviewData.totalLabs) * 100} className="h-2" />
+                        <Progress 
+                          value={(overview?.totalLabs || 0) > 0 ? ((overview?.activeLabs || 0) / (overview?.totalLabs || 1)) * 100 : 0} 
+                          className="h-2" 
+                        />
                       </div>
                     </CardContent>
                   </Card>
@@ -341,7 +421,7 @@ export default function ManageLabsPage() {
                       <div className="flex justify-between items-start">
                         <div>
                           <p className="text-sm font-medium text-muted-foreground">Total Tests</p>
-                          <h3 className="text-2xl font-bold mt-1">{overviewData.totalTests}</h3>
+                          <h3 className="text-2xl font-bold mt-1">{overview?.totalTests || 0}</h3>
                         </div>
                         <div className="bg-green-100 dark:bg-green-900/30 p-2 rounded-full">
                           <Beaker className="h-5 w-5 text-green-600 dark:text-green-400" />
@@ -353,7 +433,7 @@ export default function ManageLabsPage() {
                           className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border-0 flex items-center"
                         >
                           <ArrowUpRight className="h-3 w-3 mr-1" />
-                          {overviewData.testsGrowth}%
+                          {overview?.testsGrowth || 0}%
                         </Badge>
                         <span className="ml-2 text-muted-foreground">from last month</span>
                       </div>
@@ -366,18 +446,18 @@ export default function ManageLabsPage() {
                       <div className="flex justify-between items-start">
                         <div>
                           <p className="text-sm font-medium text-muted-foreground">Recently Added</p>
-                          <h3 className="text-2xl font-bold mt-1">{overviewData.recentlyAddedLabs}</h3>
+                          <h3 className="text-2xl font-bold mt-1">{overview?.recentlyAddedLabs || 0}</h3>
                         </div>
                         <div className="bg-amber-100 dark:bg-amber-900/30 p-2 rounded-full">
                           <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                         </div>
                       </div>
                       <div className="mt-4 text-sm text-muted-foreground">
-                        <p>Average {overviewData.averageTestsPerLab} tests per lab</p>
+                        <p>Average {overview?.averageTestsPerLab || 0} tests per lab</p>
                         <div className="mt-1 flex items-center">
                           <Users className="h-3 w-3 mr-1" />
                           <span>
-                            ~{Math.round((overviewData.totalTests / overviewData.totalLabs) * 3)} patients served daily
+                            ~{Math.round(((overview?.totalTests || 0) / ((overview?.totalLabs || 0) || 1)) * 3)} patients served daily
                           </span>
                         </div>
                       </div>
@@ -389,45 +469,56 @@ export default function ManageLabsPage() {
                 <div className="bg-muted/20 rounded-lg p-4">
                   <h3 className="font-medium mb-3">Top Performing Laboratories</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {overviewData.topPerformingLabs.map((lab, index) => (
-                      <div
-                        key={lab.id}
-                        className="flex items-center gap-3 bg-white dark:bg-gray-900 p-3 rounded-lg shadow-sm"
-                      >
-                        <div className="flex-shrink-0">
-                          <Avatar>
-                            <AvatarImage src={`/placeholder.svg?height=40&width=40&text=${lab.name.charAt(0)}`} />
-                            <AvatarFallback>{lab.name.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">{lab.name}</p>
-                          <div className="flex items-center text-xs text-muted-foreground">
-                            <FileText className="h-3 w-3 mr-1" />
-                            <span>{lab.testsCompleted} tests</span>
-                            <span className="mx-1">•</span>
-                            <span>★ {lab.rating}</span>
+                    {overview?.topPerformingLabs && overview?.topPerformingLabs.length > 0 ? (
+                      overview.topPerformingLabs.map((lab, index) => (
+                        <div
+                          key={lab.id}
+                          className="flex items-center gap-3 bg-white dark:bg-gray-900 p-3 rounded-lg shadow-sm"
+                        >
+                          <div className="flex-shrink-0">
+                            <Avatar>
+                              <AvatarImage src={`/placeholder.svg?height=40&width=40&text=${lab.name.charAt(0)}`} />
+                              <AvatarFallback>{lab.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
                           </div>
-                        </div>
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                          <span className="sr-only">View details</span>
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="h-4 w-4"
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium truncate">{lab.name}</p>
+                            <div className="flex items-center text-xs text-muted-foreground">
+                              <FileText className="h-3 w-3 mr-1" />
+                              <span>{lab.testsCompleted} tests</span>
+                              <span className="mx-1">•</span>
+                              <span>★ {lab.rating}</span>
+                            </div>
+                          </div>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-8 w-8 p-0"
+                            onClick={() => router.visit(route('labs.show', lab.id))}
                           >
-                            <path d="m9 18 6-6-6-6" />
-                          </svg>
-                        </Button>
+                            <span className="sr-only">View details</span>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="24"
+                              height="24"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="h-4 w-4"
+                            >
+                              <path d="m9 18 6-6-6-6" />
+                            </svg>
+                          </Button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="col-span-3 text-center py-6 text-muted-foreground">
+                        No laboratory data available yet.
                       </div>
-                    ))}
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -449,6 +540,11 @@ export default function ManageLabsPage() {
                     className="pl-10 bg-white dark:bg-gray-950"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        handleSearch();
+                      }
+                    }}
                   />
                 </div>
                 <div className="flex gap-2 w-full md:w-auto">
@@ -525,6 +621,9 @@ export default function ManageLabsPage() {
                   onToggleExpand={toggleLabExpansion}
                   onEditLab={handleEditLab}
                   onDeleteLab={handleDeleteLab}
+                  onViewLabDetails={handleViewLabDetails}
+                  onManageLabTests={handleManageLabTests}
+                  onToggleLabStatus={handleToggleLabStatus}
                   isLoading={isLoading}
                 />
               ) : (
@@ -532,6 +631,9 @@ export default function ManageLabsPage() {
                   labs={filteredLabs}
                   onEditLab={handleEditLab}
                   onDeleteLab={handleDeleteLab}
+                  onViewLabDetails={handleViewLabDetails}
+                  onManageLabTests={handleManageLabTests}
+                  onToggleLabStatus={handleToggleLabStatus}
                   isLoading={isLoading}
                 />
               )}

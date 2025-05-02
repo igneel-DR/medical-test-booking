@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react"
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts"
 
-// Mock data for the lab performance chart
-const mockData = [
-  { name: "LifeCare", tests: 1200, revenue: 96000 },
-  { name: "MedExpress", tests: 950, revenue: 76000 },
-  { name: "Precision", tests: 850, revenue: 68000 },
-  { name: "HealthFirst", tests: 720, revenue: 57600 },
-  { name: "CityLabs", tests: 680, revenue: 54400 },
-]
+// Type definitions for the component props and data
+interface LabPerformanceDataItem {
+  name: string
+  tests: number
+  revenue: number
+}
 
-export function LabPerformanceChart() {
+interface LabPerformanceChartProps {
+  data: LabPerformanceDataItem[]
+}
+
+export function LabPerformanceChart({ data }: LabPerformanceChartProps) {
   const [isMounted, setIsMounted] = useState(false)
 
   // Prevent hydration errors with SSR
@@ -24,7 +26,7 @@ export function LabPerformanceChart() {
 
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={mockData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }} layout="vertical">
+      <BarChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }} layout="vertical">
         <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
         <XAxis type="number" />
         <YAxis type="category" dataKey="name" width={100} />

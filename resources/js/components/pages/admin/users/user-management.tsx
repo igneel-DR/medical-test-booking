@@ -1,6 +1,7 @@
 import { useState, useEffect, JSX } from "react"
 import { motion } from "framer-motion"
 import { toast } from "sonner"
+import { router, usePage } from "@inertiajs/react"
 import { UserMetrics } from "./user-metrics"
 import { UserFilters } from "./user-filters"
 import { UserTable } from "./user-table"
@@ -14,147 +15,227 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 import { PaginationWithInfo } from "@/components/ui/pagination-with-info"
 import type { User, UserFormData } from "./types"
 
-// Mock data - in a real app, this would come from your Laravel backend via Inertia
-import { users as mockUsers } from "./mock-data"
+// Interface for the data received from the backend
+interface PageData {
+  users: {
+    data: User[]
+    current_page: number
+    last_page: number
+    from: number
+    to: number
+    total: number
+  }
+  filters: {
+    search: string
+    role: string
+    status: string
+  }
+  overview: {
+    totalUsers: number
+    activeUsers: number
+    inactiveUsers: number
+    patientUsers: number
+    labUsers: number
+    adminUsers: number
+    recentlyAddedUsers: number
+    userGrowth: number
+    mostActiveUsers: User[]
+    userActivity: Array<{ month: string; count: number }>
+    roleDistribution: Array<{ name: string; value: number }>
+  }
+}
 
 export function UserManagement(): JSX.Element {
-  const [users, setUsers] = useState<User[]>(mockUsers)
-  const [filteredUsers, setFilteredUsers] = useState<User[]>(mockUsers)
-  const [searchTerm, setSearchTerm] = useState<string>("")
-  const [selectedRole, setSelectedRole] = useState<string>("all")
-  const [selectedStatus, setSelectedStatus] = useState<string>("all")
-  const [viewMode, setViewMode] = useState<string>("table")
-  const [isAddUserModalOpen, setIsAddUserModalOpen] = useState<boolean>(false)
-  const [isEditUserModalOpen, setIsEditUserModalOpen] = useState<boolean>(false)
-  const [currentUser, setCurrentUser] = useState<User | null>(null)
-  const [selectedUsers, setSelectedUsers] = useState<number[]>([])
-  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState<boolean>(false)
-  const [isLoading, setIsLoading] = useState<boolean>(false)
-  const [currentPage, setCurrentPage] = useState<number>(1)
-  const [itemsPerPage, setItemsPerPage] = useState<number>(10)
+  // Use any to suppress TypeScript errors for now - this is safe because we know the structure
+  const pageProps = usePage<any>().props as PageData;
+  
+  // Ensure we have proper defaults for all props
+  const userData = pageProps.users || { 
+    data: [], 
+    current_page: 1, 
+    last_page: 1, 
+    from: 0, 
+    to: 0, 
+    total: 0 
+  };
+  
+  // Ensure filters has default values if it's undefined
+  const filters = pageProps.filters || { 
+    search: "", 
+    role: "all", 
+    status: "all" 
+  };
+  
+  const overview = pageProps.overview || {
+    totalUsers: 0,
+    activeUsers: 0,
+    inactiveUsers: 0,
+    patientUsers: 0,
+    labUsers: 0,
+    adminUsers: 0,
+    recentlyAddedUsers: 0,
+    userGrowth: 0,
+    mostActiveUsers: [],
+    userActivity: [],
+    roleDistribution: []
+  };
 
-  // Filter users based on search term, role, and status
+  const { 
+    data: users = [], 
+    current_page = 1, 
+    last_page = 1, 
+    from = 0, 
+    to = 0, 
+    total = 0 
+  } = userData;
+
+  
+  const [searchTerm, setSearchTerm] = useState<string>(filters.search || "");
+  const [selectedRole, setSelectedRole] = useState<string>(filters.role || "all");
+  const [selectedStatus, setSelectedStatus] = useState<string>(filters.status || "all");
+  const [viewMode, setViewMode] = useState<string>("table");
+  const [isAddUserModalOpen, setIsAddUserModalOpen] = useState<boolean>(false);
+  const [isEditUserModalOpen, setIsEditUserModalOpen] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  
+  // Handle state changes and apply filters
   useEffect(() => {
-    setIsLoading(true)
-
-    // Simulate API call delay
-    const timer = setTimeout(() => {
-      let result = [...users]
-
-      if (searchTerm) {
-        result = result.filter(
-          (user) =>
-            user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            user.email.toLowerCase().includes(searchTerm.toLowerCase()),
-        )
+    const currentSearchTerm = filters?.search ?? "";
+    const currentRole = filters?.role ?? "all";
+    const currentStatus = filters?.status ?? "all";
+    
+    if (searchTerm !== currentSearchTerm || 
+        selectedRole !== currentRole || 
+        selectedStatus !== currentStatus) {
+      setIsLoading(true);
+      
+      const timer = setTimeout(() => {
+        applyFilters();
+        setIsLoading(false);
+      }, 500);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [searchTerm, selectedRole, selectedStatus]);
+  
+  // Apply filters by navigating to the filtered URL
+  const applyFilters = () => {
+    router.get(
+      route('users.index'),
+      { 
+        search: searchTerm, 
+        role: selectedRole, 
+        status: selectedStatus 
+      },
+      { 
+        preserveState: true, 
+        replace: true 
       }
-
-      if (selectedRole !== "all") {
-        result = result.filter((user) => user.role === selectedRole)
-      }
-
-      if (selectedStatus !== "all") {
-        result = result.filter((user) => user.status === selectedStatus)
-      }
-
-      setFilteredUsers(result)
-      setIsLoading(false)
-    }, 300)
-
-    return () => clearTimeout(timer)
-  }, [searchTerm, selectedRole, selectedStatus, users])
-
-  // Pagination logic
-  const paginatedUsers = filteredUsers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+    );
+  };
 
   // Handle adding a new user
   const handleAddUser = (userData: UserFormData): void => {
-    // In a real app, you would use Inertia.post to send to Laravel
-    // Inertia.post(route('users.store'), userData)
-
-    setIsLoading(true)
-
-    // Simulate API call
-    setTimeout(() => {
-      const newUser: User = {
-        id: users.length + 1,
-        name: userData.name,
-        email: userData.email,
-        role: userData.role,
-        status: userData.status,
-        phone: userData.phone,
-        lastActive: "Just now",
-        avatar: "/placeholder.svg?height=40&width=40",
+    setIsLoading(true);
+    
+    router.post(route('users.store'), userData as any, {
+      onSuccess: () => {
+        setIsAddUserModalOpen(false);
+        setIsLoading(false);
+        toast.success("User added successfully", {
+          description: `${userData.name} has been added to the system.`,
+        });
+      },
+      onError: (errors) => {
+        setIsLoading(false);
+        Object.values(errors).forEach((error) => {
+          toast.error(error);
+        });
       }
-
-      setUsers([newUser, ...users])
-      setIsLoading(false)
-      setIsAddUserModalOpen(false)
-
-      toast.success("User added successfully", {
-        description: `${userData.name} has been added to the system.`,
-      })
-    }, 600)
-  }
+    });
+  };
 
   // Handle editing a user
   const handleEditUser = (userData: UserFormData): void => {
-    // In a real app: Inertia.put(route('users.update', userData.id), userData)
-
-    setIsLoading(true)
-
-    // Simulate API call
-    setTimeout(() => {
-      const updatedUsers = users.map((user) => (user.id === userData.id ? { ...user, ...userData } : user))
-
-      setUsers(updatedUsers as User[])
-      setIsLoading(false)
-      setIsEditUserModalOpen(false)
-
-      toast.success("User updated successfully", {
-        description: `${userData.name}'s information has been updated.`,
-      })
-    }, 600)
-  }
+    if (!userData.id) return;
+    
+    setIsLoading(true);
+    
+    router.put(route('users.update', userData.id), userData as any, {
+      onSuccess: () => {
+        setIsEditUserModalOpen(false);
+        setIsLoading(false);
+        toast.success("User updated successfully", {
+          description: `${userData.name}'s information has been updated.`,
+        });
+      },
+      onError: (errors) => {
+        setIsLoading(false);
+        Object.values(errors).forEach((error) => {
+          toast.error(error);
+        });
+      }
+    });
+  };
 
   // Handle deleting users
   const handleDeleteUsers = (): void => {
-    // In a real app: Inertia.delete(route('users.destroy'), { ids: selectedUsers })
-
-    setIsLoading(true)
-
-    // Simulate API call
-    setTimeout(() => {
-      const updatedUsers = users.filter((user) => !selectedUsers.includes(user.id))
-      setUsers(updatedUsers)
-      setSelectedUsers([])
-      setIsLoading(false)
-      setIsDeleteConfirmOpen(false)
-
-      toast.success("Users deleted successfully", {
-        description: `${selectedUsers.length} user(s) have been removed from the system.`,
-      })
-    }, 600)
-  }
+    setIsLoading(true);
+    
+    // Different handling for single vs multiple users
+    if (selectedUsers.length === 1) {
+      router.delete(route('users.destroy', selectedUsers[0]), {
+        onSuccess: () => {
+          setIsDeleteConfirmOpen(false);
+          setSelectedUsers([]);
+          setIsLoading(false);
+          toast.success("User deleted successfully");
+        },
+        onError: () => {
+          setIsLoading(false);
+          toast.error("Failed to delete user");
+        }
+      });
+    } else {
+      router.delete(route('users.destroy', { ids: selectedUsers }), {
+        onSuccess: () => {
+          setIsDeleteConfirmOpen(false);
+          setSelectedUsers([]);
+          setIsLoading(false);
+          toast.success(`${selectedUsers.length} users deleted successfully`);
+        },
+        onError: () => {
+          setIsLoading(false);
+          toast.error("Failed to delete users");
+        }
+      });
+    }
+  };
 
   // Handle bulk status change
   const handleStatusChange = (status: "active" | "inactive"): void => {
-    // In a real app: Inertia.put(route('users.bulk-update'), { ids: selectedUsers, status })
-
-    setIsLoading(true)
-
-    // Simulate API call
-    setTimeout(() => {
-      const updatedUsers = users.map((user) => (selectedUsers.includes(user.id) ? { ...user, status } : user))
-
-      setUsers(updatedUsers)
-      setIsLoading(false)
-
-      toast.success("Users updated successfully", {
-        description: `${selectedUsers.length} user(s) have been updated to ${status}.`,
-      })
-    }, 600)
-  }
+    setIsLoading(true);
+    
+    router.put(route('users.bulk-update'), { 
+      ids: selectedUsers, 
+      status 
+    }, {
+      onSuccess: () => {
+        setIsLoading(false);
+        setSelectedUsers([]);
+        toast.success("Users updated successfully", {
+          description: `${selectedUsers.length} user(s) have been updated to ${status}.`,
+        });
+      },
+      onError: () => {
+        setIsLoading(false);
+        toast.error("Failed to update users");
+      }
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -187,7 +268,13 @@ export function UserManagement(): JSX.Element {
         transition={{ duration: 0.3, delay: 0.1 }}
         className="grid gap-6 md:grid-cols-2 lg:grid-cols-4"
       >
-        <UserMetrics users={users} />
+        <UserMetrics 
+          totalUsers={overview?.totalUsers || 0}
+          activeUsers={overview?.activeUsers || 0}
+          inactiveUsers={overview?.inactiveUsers || 0}
+          recentUsers={overview?.recentlyAddedUsers || 0}
+          userGrowth={overview?.userGrowth || 0}
+        />
       </motion.div>
 
       <motion.div
@@ -196,8 +283,8 @@ export function UserManagement(): JSX.Element {
         transition={{ duration: 0.3, delay: 0.2 }}
         className="grid gap-6 md:grid-cols-2"
       >
-        <UserRoleDistribution users={users} />
-        <UserActivityChart users={users} />
+        <UserRoleDistribution data={overview?.roleDistribution || []} />
+        <UserActivityChart data={overview?.userActivity || []} />
       </motion.div>
 
       <motion.div
@@ -228,7 +315,7 @@ export function UserManagement(): JSX.Element {
 
             <div className="mt-6">
               <UserTable
-                users={paginatedUsers}
+                users={users}
                 isLoading={isLoading}
                 selectedUsers={selectedUsers}
                 setSelectedUsers={setSelectedUsers}
@@ -239,14 +326,14 @@ export function UserManagement(): JSX.Element {
 
               <div className="mt-4">
                 <PaginationWithInfo
-                    currentPage={currentPage}
-                    lastPage={1}
-                    total={2}
-                    from={3}
-                    to={4}
-                    itemsName="users"
-                    visibleItems={filteredUsers.length}
-                    preserveState={true}
+                  currentPage={current_page}
+                  lastPage={last_page}
+                  total={total}
+                  from={from}
+                  to={to}
+                  itemsName="users"
+                  visibleItems={users.length}
+                  preserveState={true}
                 />
               </div>
             </div>
@@ -268,7 +355,7 @@ export function UserManagement(): JSX.Element {
 
             <div className="mt-6">
               <UserTable
-                users={paginatedUsers.filter((user) => user.status === "active")}
+                users={users.filter(user => user.status === "active")}
                 isLoading={isLoading}
                 selectedUsers={selectedUsers}
                 setSelectedUsers={setSelectedUsers}
@@ -276,16 +363,6 @@ export function UserManagement(): JSX.Element {
                 setIsEditUserModalOpen={setIsEditUserModalOpen}
                 setIsDeleteConfirmOpen={setIsDeleteConfirmOpen}
               />
-
-              {/* <div className="mt-4">
-                <PaginationWithInfo
-                  currentPage={currentPage}
-                  totalItems={filteredUsers.filter((user) => user.status === "active").length}
-                  pageSize={itemsPerPage}
-                  onPageChange={setCurrentPage}
-                  showingText="active users"
-                />
-              </div> */}
             </div>
           </TabsContent>
 
@@ -305,7 +382,7 @@ export function UserManagement(): JSX.Element {
 
             <div className="mt-6">
               <UserTable
-                users={paginatedUsers.filter((user) => user.status === "inactive")}
+                users={users.filter(user => user.status === "inactive")}
                 isLoading={isLoading}
                 selectedUsers={selectedUsers}
                 setSelectedUsers={setSelectedUsers}
@@ -313,16 +390,6 @@ export function UserManagement(): JSX.Element {
                 setIsEditUserModalOpen={setIsEditUserModalOpen}
                 setIsDeleteConfirmOpen={setIsDeleteConfirmOpen}
               />
-
-              {/* <div className="mt-4">
-                <PaginationWithInfo
-                  currentPage={currentPage}
-                  totalItems={filteredUsers.filter((user) => user.status === "inactive").length}
-                  pageSize={itemsPerPage}
-                  onPageChange={setCurrentPage}
-                  showingText="inactive users"
-                />
-              </div> */}
             </div>
           </TabsContent>
         </Tabs>
@@ -333,29 +400,26 @@ export function UserManagement(): JSX.Element {
         isOpen={isAddUserModalOpen}
         onClose={() => setIsAddUserModalOpen(false)}
         onSubmit={handleAddUser}
-        title="Add New User"
-        isLoading={isLoading}
+        title="Add User"
+        user={null}
       />
 
       {/* Edit User Modal */}
-      {currentUser && (
-        <UserFormModal
-          isOpen={isEditUserModalOpen}
-          onClose={() => setIsEditUserModalOpen(false)}
-          onSubmit={handleEditUser}
-          title="Edit User"
-          user={currentUser}
-          isLoading={isLoading}
-        />
-      )}
+      <UserFormModal
+        isOpen={isEditUserModalOpen}
+        onClose={() => setIsEditUserModalOpen(false)}
+        onSubmit={handleEditUser}
+        title="Edit User"
+        user={currentUser}
+      />
 
-      {/* Delete Confirmation Dialog */}
+      {/* Delete Confirmation */}
       <ConfirmationDialog
         isOpen={isDeleteConfirmOpen}
         onClose={() => setIsDeleteConfirmOpen(false)}
         onConfirm={handleDeleteUsers}
-        title="Delete Users"
-        description={`Are you sure you want to delete ${selectedUsers.length} user(s)? This action cannot be undone.`}
+        title="Delete User"
+        description={`Are you sure you want to delete ${selectedUsers.length === 1 ? "this user" : `these ${selectedUsers.length} users`}? This action cannot be undone.`}
         confirmText="Delete"
         cancelText="Cancel"
         variant="danger"

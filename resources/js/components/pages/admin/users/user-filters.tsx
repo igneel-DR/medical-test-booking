@@ -84,9 +84,8 @@ export function UserFilters({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Roles</SelectItem>
-              <SelectItem value="patient">Patients</SelectItem>
-              <SelectItem value="doctor">Doctors</SelectItem>
-              <SelectItem value="laboratory">Laboratories</SelectItem>
+              <SelectItem value="client">Clients</SelectItem>
+              <SelectItem value="lab_owner">Laboratories</SelectItem>
               <SelectItem value="medical_assistant">Medical Assistants</SelectItem>
             </SelectContent>
           </Select>

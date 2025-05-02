@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react"
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, Legend } from "recharts"
 
-// Mock data for the tests distribution chart
-const mockData = [
-  { name: "Blood Tests", value: 45, color: "#3b82f6" },
-  { name: "Urine Tests", value: 20, color: "#10b981" },
-  { name: "Imaging", value: 15, color: "#8b5cf6" },
-  { name: "Genetic Tests", value: 10, color: "#f59e0b" },
-  { name: "Other Tests", value: 10, color: "#6b7280" },
-]
+// Type definitions for the component props and data
+interface TestDistributionDataItem {
+  name: string
+  value: number
+  color: string
+}
 
-export function TestsDistributionChart() {
+interface TestsDistributionChartProps {
+  data: TestDistributionDataItem[]
+}
+
+export function TestsDistributionChart({ data }: TestsDistributionChartProps) {
   const [isMounted, setIsMounted] = useState(false)
 
   // Prevent hydration errors with SSR
@@ -26,7 +28,7 @@ export function TestsDistributionChart() {
     <ResponsiveContainer width="100%" height="100%">
       <PieChart>
         <Pie
-          data={mockData}
+          data={data}
           cx="50%"
           cy="50%"
           innerRadius={60}
@@ -38,7 +40,7 @@ export function TestsDistributionChart() {
           label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
           labelLine={false}
         >
-          {mockData.map((entry, index) => (
+          {data.map((entry, index) => (
             <Cell key={`cell-${index}`} fill={entry.color} />
           ))}
         </Pie>

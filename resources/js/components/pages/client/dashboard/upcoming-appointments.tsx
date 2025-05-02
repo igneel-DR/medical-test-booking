@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button"
-import { Beaker, Calendar, CalendarDays, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { format } from "date-fns"
 import { Appointment } from "@/types"
 
 interface UpcomingAppointmentsProps {
-  appointments: Appointment[]
+  appointments: Appointment[] | undefined | null
   onBookTest: () => void
   onCancel: (id: number) => void
   onReschedule: (id: number) => void
@@ -16,6 +16,11 @@ export default function UpcomingAppointments({
   onCancel,
   onReschedule,
 }: UpcomingAppointmentsProps) {
+  // Ensure appointments is always an array
+
+  console.log(appointments);
+  const appointmentsArray = Array.isArray(appointments) ? appointments : [];
+  
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex items-center justify-between">
@@ -25,15 +30,15 @@ export default function UpcomingAppointments({
         </Button>
       </div>
       <div className="mt-4 space-y-4">
-        {appointments.length > 0 ? (
-          appointments.map((appointment) => (
+        {appointmentsArray.length > 0 ? (
+          appointmentsArray.map((appointment) => (
             <div
               key={appointment.id}
               className="flex items-center justify-between rounded-lg border p-4"
             >
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-medium">{appointment.test_type.name}</h3>
+                  <h3 className="font-medium">{appointment.test_type?.name}</h3>
                   <span
                     className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${
                       appointment.status === "confirmed"
@@ -47,7 +52,7 @@ export default function UpcomingAppointments({
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {appointment.laboratory.name}
+                  {appointment.laboratory?.name}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {format(new Date(appointment.appointment_date), 'PPP')} at{' '}
@@ -55,20 +60,24 @@ export default function UpcomingAppointments({
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onReschedule(appointment.id)}
-                >
-                  Reschedule
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onCancel(appointment.id)}
-                >
-                  Cancel
-                </Button>
+                {appointment.status === 'pending' && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onReschedule(appointment.id)}
+                    >
+                      Reschedule
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onCancel(appointment.id)}
+                    >
+                      Cancel
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           ))

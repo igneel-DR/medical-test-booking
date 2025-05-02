@@ -16,9 +16,19 @@ interface LabGridItemProps {
   lab: Laboratory
   onEdit: () => void
   onDelete: () => void
+  onViewDetails?: () => void
+  onManageTests?: () => void
+  onActivateDeactivate?: () => void
 }
 
-export function LabGridItem({ lab, onEdit, onDelete }: LabGridItemProps) {
+export function LabGridItem({ 
+  lab, 
+  onEdit, 
+  onDelete, 
+  onViewDetails, 
+  onManageTests, 
+  onActivateDeactivate 
+}: LabGridItemProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active":
@@ -79,7 +89,7 @@ export function LabGridItem({ lab, onEdit, onDelete }: LabGridItemProps) {
           </div>
 
           <div className="flex justify-between">
-            <Button size="sm" variant="outline">
+            <Button size="sm" variant="outline" onClick={onViewDetails}>
               <Eye className="mr-2 h-4 w-4" /> Details
             </Button>
             <DropdownMenu>
@@ -92,15 +102,15 @@ export function LabGridItem({ lab, onEdit, onDelete }: LabGridItemProps) {
                 <DropdownMenuItem onClick={onEdit}>
                   <Edit className="mr-2 h-4 w-4" /> Edit
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={onManageTests}>
                   <Settings className="mr-2 h-4 w-4" /> Manage Tests
                 </DropdownMenuItem>
                 {lab.status === "active" ? (
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={onActivateDeactivate}>
                     <XCircle className="mr-2 h-4 w-4" /> Deactivate
                   </DropdownMenuItem>
                 ) : (
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={onActivateDeactivate}>
                     <CheckCircle className="mr-2 h-4 w-4" /> Activate
                   </DropdownMenuItem>
                 )}

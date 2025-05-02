@@ -37,7 +37,7 @@ export default function RescheduleAppointmentModal({
 }: RescheduleAppointmentModalProps) {
   const [date, setDate] = useState<string>(() => {
     if (!currentDate) {
-      console.log('No current date provided, using today')
+      //console.log('No current date provided, using today')
       return format(new Date(), 'yyyy-MM-dd')
     }
     
