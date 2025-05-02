@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner"
 import Login from "@/pages/auth/login"
 import Register from "@/pages/auth/register"
-
+import bgImage from '@/assets/img/bg.png';
 // Contact Modal Component
 export const ContactModal = ({ isOpen, onClose, labs }: { isOpen: boolean; onClose: () => void; labs: LaboratorySummary[] }) => {
   const [contactForm, setContactForm] = useState({
@@ -309,7 +309,7 @@ export default function Welcome() {
 
         <main className="container mx-auto px-4 py-12">
           {/* Hero Section */}
-          <section className="relative rounded-3xl overflow-hidden mb-16 bg-[url('storage/images/backgrounds/bg.png')] bg-cover bg-center">
+          <section style={{ backgroundImage: `url(${bgImage})` }} className="relative rounded-3xl overflow-hidden mb-16 bg-cover bg-center">
             <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-secondary/90 z-0"></div>
             <div className="relative z-10 py-16 px-8 md:px-16 text-white">
               <h2 className="text-4xl md:text-5xl font-bold mb-4">Medical Testing Made Simple</h2>
@@ -400,7 +400,7 @@ export default function Welcome() {
                     Contact Us
                   </Button>
                 </div>
-                <div className="relative rounded-3xl overflow-hidden mb-16 bg-[url('storage/images/backgrounds/bg.png')] bg-cover bg-center">
+                <div style={{ backgroundImage: `url(${bgImage})` }} className="relative rounded-3xl overflow-hidden mb-16 bg-cover bg-center">
                   <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-secondary/90 z-0 p-8 md:p-12 text-white flex flex-col justify-center">
                     <h3 className="text-2xl font-bold mb-6">Need Emergency Testing?</h3>
                     <p className="mb-6">
