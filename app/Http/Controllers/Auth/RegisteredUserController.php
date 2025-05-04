@@ -34,24 +34,60 @@ class RegisteredUserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'gender' => ['required', 'string', 'in:male,female,other'],
         ]);
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role' => 'client',
         ]);
 
-        // Create user profile with gender
-        $user->profile()->create([
-            'gender' => $request->gender,
-        ]);
+        // Create empty user profile
+        $user->profile()->create([]);
 
         event(new Registered($user));
 
         Auth::login($user);
 
-        return to_route('dashboard');
+        return redirect()->route('register.completion');
+    }
+    
+    /**
+     * Show the registration completion page.
+     */
+    public function showCompletion(): Response
+    {
+        return Inertia::render('auth/register-completion');
+    }
+    
+    /**
+     * Handle the registration completion request.
+     */
+    public function storeCompletion(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        
+        $request->validate([
+            'phone_number' => 'required|string|max:20',
+            'address' => 'required|string|max:255',
+            'gender' => ['required', 'string', 'in:male,female,other'],
+        ]);
+        
+        $user->profile->update([
+            'phone_number' => $request->phone_number,
+            'address' => $request->address,
+            'gender' => $request->gender,
+        ]);
+        
+        // Determine the redirect route based on user role
+        $route = match ($user->role) {
+            'admin' => route('admin.dashboard'),
+            'lab_owner' => route('lab.dashboard'),
+            'assistant' => route('assistant.dashboard'),
+            default => route('client.dashboard')
+        };
+        
+        return redirect()->intended($route)->with('success', 'Your profile has been completed successfully.');
     }
 }

@@ -55,6 +55,13 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:6,1')
         ->name('verification.send');
 
+    // Registration completion route
+    Route::get('register/completion', [RegisteredUserController::class, 'showCompletion'])
+        ->name('register.completion');
+        
+    Route::post('register/completion', [RegisteredUserController::class, 'storeCompletion'])
+        ->name('register.completion.store');
+
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
         ->name('password.confirm');
 
