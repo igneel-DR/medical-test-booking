@@ -241,7 +241,7 @@ class DashboardController extends Controller
                 'status' => $appointment->status,
                 'patientAge' => $appointment->user->profile->age ?? null,
                 'patientGender' => $appointment->user->profile->gender ?? null,
-                'patientPhone' => $appointment->user->profile->phone ?? null,
+                'patientPhone' => $appointment->user->profile->phone_number ?? null,
                 'patientEmail' => $appointment->user->email,
                 'notes' => $appointment->notes,
             ];

@@ -136,6 +136,18 @@ class PaymentController extends Controller
                     Log::error('WhatsApp invoice notification failed: ' . $e->getMessage());
                 }
             }
+
+            // Send WhatsApp notifications if phone number is available
+            if ($appointment->user->phone_number) {
+                try {
+                    $whatsappService = new WhatsAppService();
+                    // Send booking confirmation with PIN code
+                    $whatsappService->sendBookingConfirmation($appointment);
+                } catch (\Exception $e) {
+                    // Log the error but don't stop the process
+                    Log::error('WhatsApp notification failed: ' . $e->getMessage());
+                }
+            }
             
             // Clear session data
             $request->session()->forget('appointment_data');
@@ -158,13 +170,7 @@ class PaymentController extends Controller
 
     public function createPaymentIntent(Request $request)
     {
-        try {
-            // Log the incoming request
-            Log::info('Payment intent request received', [
-                'user_id' => Auth::id(),
-                'request_data' => $request->all()
-            ]);
-            
+        try {            
             // Validate request
             $validated = $request->validate([
                 'test_type_id' => 'required|exists:test_types,id',
@@ -178,12 +184,6 @@ class PaymentController extends Controller
             
             // Store appointment data in session for later use
             $request->session()->put('appointment_data', $validated);
-            
-            Log::info('Appointment data stored in session', [
-                'user_id' => Auth::id(),
-                'appointment_data' => $validated,
-                'session_id' => $request->session()->getId()
-            ]);
             
             // Set Stripe API key
             Stripe::setApiKey(config('services.stripe.secret'));
@@ -200,13 +200,6 @@ class PaymentController extends Controller
                     'test_name' => $testType->name,
                 ],
                 'description' => "Payment for {$testType->name} test",
-            ]);
-            
-            Log::info('Payment intent created successfully', [
-                'user_id' => Auth::id(),
-                'payment_intent_id' => $paymentIntent->id,
-                'client_secret' => substr($paymentIntent->client_secret, 0, 10) . '...',
-                'amount' => $testType->price
             ]);
             
             return response()->json([
@@ -297,15 +290,9 @@ class PaymentController extends Controller
             // Send invoice email
             try {
                 $userEmail = !empty($validated['email']) ? $validated['email'] : Auth::user()->email;
-                Log::info('Sending payment invoice email', [
-                    'user_id' => Auth::id(),
-                    'email' => $userEmail,
-                    'payment_id' => $payment->id
-                ]);
                 
                 Mail::to($userEmail)->send(new PaymentInvoice($payment));
                 
-                Log::info('Payment invoice email sent successfully');
             } catch (\Exception $emailEx) {
                 Log::error('Failed to send payment invoice email: ' . $emailEx->getMessage(), [
                     'user_id' => Auth::id(),
@@ -335,14 +322,20 @@ class PaymentController extends Controller
                     Log::error('WhatsApp invoice notification failed: ' . $e->getMessage());
                 }
             }
-            
-            Log::info('Payment verified successfully', [
-                'payment_intent_id' => $paymentIntentId,
-                'appointment_data' => $appointmentData,
-                'appointment_id' => $appointment->id,
-                'payment_id' => $payment->id
-            ]);
-            
+
+            // Send WhatsApp notifications if phone number is available
+            error_log("appointment: " . $appointment->user->phone_number);
+            if ($appointment->user->phone_number) {
+                try {
+                    $whatsappService = new WhatsAppService();
+                    // Send booking confirmation with PIN code
+                    $whatsappService->sendBookingConfirmation($appointment);
+                } catch (\Exception $e) {
+                    // Log the error but don't stop the process
+                    Log::error('WhatsApp notification failed: ' . $e->getMessage());
+                }
+            }
+
             // Return payment verification success
             return response()->json([
                 'success' => true,

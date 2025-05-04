@@ -47,13 +47,18 @@ class WhatsAppService
      */
     public function sendTemplateMessage($to, $templateName, $language = 'en', $components = null)
     {
-        try {
-            $formattedNumber = $this->formatPhoneNumber($to);
-            
+        Log::info('Sending WhatsApp template message', [
+            'to' => $to,
+            'templateName' => $templateName,
+            'language' => $language,
+            'components' => $components
+        ]);
+        
+        try {            
             $payload = [
                 'messaging_product' => 'whatsapp',
-                'recipient_type' => 'individual',
-                'to' => $formattedNumber,
+                //'recipient_type' => 'individual',
+                'to' => $to,
                 'type' => 'template',
                 'template' => [
                     'name' => $templateName,
@@ -69,7 +74,7 @@ class WhatsAppService
             }
             
             Log::info('Sending WhatsApp template message', [
-                'to' => $formattedNumber,
+                'to' => $to,
                 'template' => $templateName
             ]);
             
@@ -114,12 +119,10 @@ class WhatsAppService
     public function sendTextMessage($to, $message)
     {
         try {
-            $formattedNumber = $this->formatPhoneNumber($to);
-            
             $payload = [
                 'messaging_product' => 'whatsapp',
                 'recipient_type' => 'individual',
-                'to' => $formattedNumber,
+                'to' => $to,
                 'type' => 'text',
                 'text' => [
                     'preview_url' => false,
@@ -128,7 +131,7 @@ class WhatsAppService
             ];
             
             Log::info('Sending WhatsApp text message', [
-                'to' => $formattedNumber
+                'to' => $to
             ]);
             
             $response = Http::withToken($this->token)
@@ -201,39 +204,7 @@ class WhatsAppService
         
         return $this->sendTemplateMessage(
             $appointment->user->phone_number,
-            'booking_confirmation',
-            'en',
-            $components
-        );
-    }
-    
-    /**
-     * Send PIN code to client
-     */
-    public function sendPinCode(Appointment $appointment)
-    {
-        if (!$appointment->user || !$appointment->user->phone_number) {
-            return [
-                'success' => false, 
-                'message' => 'User has no phone number'
-            ];
-        }
-        
-        // Use the pin_code template
-        $components = [
-            [
-                'type' => 'body',
-                'parameters' => [
-                    ['type' => 'text', 'text' => $appointment->user->name],
-                    ['type' => 'text', 'text' => $appointment->pin_code ?? ''],
-                    ['type' => 'text', 'text' => $appointment->laboratory->name ?? 'our laboratory']
-                ]
-            ]
-        ];
-        
-        return $this->sendTemplateMessage(
-            $appointment->user->phone_number,
-            'pin_code',
+            'booking_pin',
             'en',
             $components
         );
@@ -253,8 +224,15 @@ class WhatsAppService
             ];
         }
         
-        // For invoice, we may want to send a document message with PDF attachment
-        // Here's a simpler template-based approach first
+        // Use booking_pin template instead of invoice_notification since it exists
+        $appointmentInfo = $payment->appointment;
+        if (!$appointmentInfo) {
+            return [
+                'success' => false, 
+                'message' => 'No appointment found for this payment'
+            ];
+        }
+        
         $components = [
             [
                 'type' => 'body',
@@ -262,14 +240,22 @@ class WhatsAppService
                     ['type' => 'text', 'text' => $user->name],
                     ['type' => 'text', 'text' => $payment->id],
                     ['type' => 'text', 'text' => number_format($payment->amount, 2)],
-                    ['type' => 'text', 'text' => route('payments.invoice', $payment->id)]
+                ]
+            ],
+            [
+                'type' => 'button',
+                'sub_type' => 'url',
+                'index' => 0,
+                'parameters' => [
+                    ['type' => 'text', 'text' => (string) $payment->id]
                 ]
             ]
         ];
         
+        
         return $this->sendTemplateMessage(
             $user->phone_number,
-            'invoice_notification',
+            'meditest_invoice',
             'en',
             $components
         );

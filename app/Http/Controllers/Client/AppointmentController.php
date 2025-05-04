@@ -117,15 +117,11 @@ class AppointmentController extends Controller
         $appointment->load(['testType', 'laboratory']);
 
         // Send WhatsApp notifications if phone number is available
-        if ($request->user()->phone_number) {
+        if ($appointment->user->phone_number) {
             try {
                 $whatsappService = new WhatsAppService();
-                
                 // Send booking confirmation with PIN code
                 $whatsappService->sendBookingConfirmation($appointment);
-                
-                // Send separate PIN code message
-                $whatsappService->sendPinCode($appointment);
             } catch (\Exception $e) {
                 // Log the error but don't stop the process
                 Log::error('WhatsApp notification failed: ' . $e->getMessage());

@@ -18,7 +18,6 @@ class DashboardController extends Controller
     public function index()
     {
         $user = Auth::user();
-        Log::info(json_encode($user));
         
         // Get upcoming appointments
         try {
@@ -28,7 +27,6 @@ class DashboardController extends Controller
             ->where('appointment_date', '>=', now())
             ->orderBy('appointment_date')
             ->get();
-            Log::info(message: json_encode($upcomingAppointments));
         } catch (Exception $e) {
             Log::error('Error fetching upcoming appointments: ' . $e->getMessage());
             $upcomingAppointments = [];

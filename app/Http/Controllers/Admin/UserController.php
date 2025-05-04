@@ -28,7 +28,7 @@ class UserController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
+                  ->orWhere('phone_number', 'like', "%{$search}%");
             });
         }
         
@@ -146,7 +146,7 @@ class UserController extends Controller
             'password' => bcrypt($validated['password']),
             'role' => $validated['role'],
             'status' => $validated['status'],
-            'phone' => $validated['phone'] ?? null,
+            'phone_number' => $validated['phone'] ?? null,
         ]);
         
         return redirect()->route('users.index')->with('success', 'User created successfully');
@@ -192,7 +192,7 @@ class UserController extends Controller
             'email' => 'required|string|email|max:255|unique:users,email,' . $id,
             'role' => 'required|in:client,lab_owner,admin',
             'status' => 'required|in:active,inactive',
-            'phone' => 'nullable|string|max:20',
+            'phone_number' => 'nullable|string|max:20',
             'password' => 'nullable|string|min:8',
         ]);
         
@@ -201,7 +201,7 @@ class UserController extends Controller
         $user->email = $validated['email'];
         $user->role = $validated['role'];
         $user->status = $validated['status'];
-        $user->phone = $validated['phone'] ?? null;
+        $user->phone_number = $validated['phone'] ?? null;
         
         // Only update password if it's provided
         if (!empty($validated['password'])) {

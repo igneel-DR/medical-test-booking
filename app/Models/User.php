@@ -40,10 +40,10 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $appends = [
-        'phone_number',
         'address',
         'profile_photo',
         'gender',
+        'phone_number',
     ];
     
     // Role checks

@@ -2,7 +2,7 @@ import type React from "react"
 
 import type { SharedData, userRoleType, WorkingHour, Review, LaboratorySummary, TestCategory, TestPackage } from "@/types"
 import { useState, useEffect } from "react"
-import { Head, Link, usePage, router } from "@inertiajs/react"
+import { Head, Link, usePage } from "@inertiajs/react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Toaster } from "@/components/ui/sonner"
@@ -13,7 +13,6 @@ import {
   UserIcon,
   ClockIcon,
   StarIcon,
-  MessageCircleIcon,
   BuildingIcon,
   TestTubeIcon,
   X,

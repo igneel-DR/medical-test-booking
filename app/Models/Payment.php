@@ -27,4 +27,12 @@ class Payment extends Model
     {
         return $this->belongsTo(Appointment::class);
     }
+    
+    /**
+     * Get the user that owns this payment through appointment.
+     */
+    public function user()
+    {
+        return $this->hasOneThrough(User::class, Appointment::class, 'id', 'id', 'appointment_id', 'user_id');
+    }
 } 

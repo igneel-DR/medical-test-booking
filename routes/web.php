@@ -66,7 +66,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Payment routes
         Route::get('/payment/success', [PaymentController::class, 'success'])->name('payment.success');
         Route::get('/payment/cancel', [PaymentController::class, 'cancel'])->name('payment.cancel');
-        Route::get('/payments/{payment}/invoice', [PaymentController::class, 'downloadInvoice'])
+        Route::get('/payments/invoice/{payment}', [PaymentController::class, 'downloadInvoice'])
             ->name('payments.invoice')
             ->middleware('auth');
     });

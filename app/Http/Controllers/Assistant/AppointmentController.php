@@ -134,7 +134,7 @@ class AppointmentController extends Controller
             if ($appointment->user->email) {
                 try {
                     // Send notification to the user via email
-                    $appointment->user->notify(new \App\Notifications\AppointmentReminder($appointment, $validated['message'], Auth::user()));
+        $appointment->user->notify(new \App\Notifications\AppointmentReminder($appointment, $validated['message'], Auth::user()));
                     $channels[] = 'email';
                 } catch (\Exception $e) {
                     Log::error('Failed to send email reminder: ' . $e->getMessage());

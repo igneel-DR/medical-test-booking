@@ -13,8 +13,7 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             $table->enum('status', ['active', 'inactive'])->default('active')->after('role');
-            $table->string('phone')->nullable()->after('password');
-            $table->string('avatar')->nullable()->after('phone');
+            $table->string('avatar')->nullable()->after('status');
         });
     }
 
@@ -24,7 +23,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['status', 'phone', 'avatar']);
+            $table->dropColumn(['status', 'avatar']);
         });
     }
 }; 

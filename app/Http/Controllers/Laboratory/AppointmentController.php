@@ -67,7 +67,7 @@ class AppointmentController extends Controller
                 'status' => $appointment->status,
                 'patientAge' => $appointment->user->profile->age ?? null,
                 'patientGender' => $appointment->user->profile->gender ?? null,
-                'patientPhone' => $appointment->user->profile->phone ?? null,
+                'patientPhone' => $appointment->user->profile->phone_number ?? null,
                 'patientEmail' => $appointment->user->email,
                 'notes' => $appointment->notes,
             ];
@@ -119,7 +119,7 @@ class AppointmentController extends Controller
             'status' => $appointment->status,
             'patientAge' => $appointment->user->profile->age ?? null,
             'patientGender' => $appointment->user->profile->gender ?? null,
-            'patientPhone' => $appointment->user->profile->phone ?? null,
+            'patientPhone' => $appointment->user->profile->phone_number ?? null,
             'patientEmail' => $appointment->user->email,
             'notes' => $appointment->notes,
         ];
@@ -286,6 +286,6 @@ class AppointmentController extends Controller
         $appointment->status = 'pending';
         $appointment->save();
         
-        return redirect()->route('lab.appointments')->with('message', 'Appointment created successfully');
+        return redirect()->route('lab.appointments.index')->with('message', 'Appointment created successfully');
     }
 }

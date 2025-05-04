@@ -95,7 +95,7 @@ export function RecentAppointments({recentAppointmentsData} : RecentAppointments
               <CardDescription>Overview of today's and tomorrow's appointments</CardDescription>
             </div>
             <Button asChild variant="outline" size="sm">
-              <Link href={route("lab.appointments")}>View All</Link>
+              <Link href={route("lab.appointments.index")}>View All</Link>
             </Button>
           </div>
         </CardHeader>

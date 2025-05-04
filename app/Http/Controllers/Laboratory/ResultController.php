@@ -225,11 +225,6 @@ class ResultController extends Controller
         // Send notification to the patient
         $patient = User::find($request->user_id);
         $patient->notify(new TestResultReady($result));
-        
-        return response()->json([
-            'message' => 'Test result saved successfully',
-            'result' => $result
-        ]);
     }
     
     /**
