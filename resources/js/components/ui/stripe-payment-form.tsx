@@ -84,14 +84,6 @@ const StripeForm = ({
     try {
       setLoading(true);
       
-      // Create payment intent on the server
-      console.log('Creating payment intent with data:', {
-        test_type_id: testTypeId,
-        laboratory_id: laboratoryId,
-        appointment_date: appointmentDate,
-        appointment_time: appointmentTime,
-      });
-      
       const response = await axios.post('/api/create-payment-intent', {
         test_type_id: testTypeId,
         laboratory_id: laboratoryId,
@@ -99,7 +91,6 @@ const StripeForm = ({
         appointment_time: appointmentTime,
       });
       
-      console.log('Payment intent created:', response.data);
       const { clientSecret } = response.data;
       
       // Confirm the payment with Stripe.js
@@ -120,27 +111,16 @@ const StripeForm = ({
         console.error('Payment confirmation error:', error);
         throw new Error(error.message);
       }
-      
-      console.log('Payment succeeded:', paymentIntent);
-      
+            
       if (paymentIntent.status === 'succeeded') {
         // Send payment intent ID to backend to complete the appointment booking
-        console.log('Sending payment success data to backend:', {
-          payment_intent_id: paymentIntent.id,
-          email: email,
-          name: name,
-          country: country
-        });
-        
         const successResponse = await axios.post('/api/payment-success', {
           payment_intent_id: paymentIntent.id,
           email: email,
           name: name,
           country: country
         });
-        
-        console.log('Backend processed payment:', successResponse.data);
-        
+                
         // Check if invoice was sent
         if (successResponse.data.invoice_sent) {
           toast.success(`Payment successful! An invoice has been sent to ${successResponse.data.email}`);

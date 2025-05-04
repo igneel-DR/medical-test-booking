@@ -27,12 +27,10 @@ class GoogleController extends Controller
 
     public function handleGoogleCallback()
     {
-        Log::info('Google callback received');
         try {
             // Try to get the Google user information
             try {
                 $googleUser = Socialite::driver('google')->stateless()->user();
-                Log::info('Google user data retrieved successfully');
             } catch (Exception $e) {
                 Log::error('Failed to get Google user: ' . $e->getMessage());
                 Log::error('Exception class: ' . get_class($e));
@@ -42,14 +40,12 @@ class GoogleController extends Controller
             
             // Log the Google user information
             try {
-            Log::info('Google user: ' . json_encode($googleUser));
             } catch (Exception $e) {
                 Log::warning('Could not log Google user data: ' . $e->getMessage());
             }
             
             // Find or create the user
             $user = User::where('email', $googleUser->email)->first();
-            Log::info('User lookup complete: ' . ($user ? 'User found' : 'User not found'));
             
             if (!$user) {
                 try {
@@ -61,20 +57,17 @@ class GoogleController extends Controller
                         'email_verified_at' => now(),
                         'role' => 'client',
                     ]);
-                    Log::info('User created successfully with ID: ' . $user->id);
                 } catch (Exception $e) {
                     Log::error('Failed to create user: ' . $e->getMessage());
                     Log::error('Exception class: ' . get_class($e));
                     throw new Exception('Failed to create user account: ' . $e->getMessage());
                 }
             } else {
-                Log::info('User already exists with ID: ' . $user->id);
                 $user->update(['google_id' => $googleUser->id]);
             }
 
             // Log in the user
             Auth::login($user);
-            Log::info('User logged in successfully with ID: ' . $user->id);
             
             // Determine the redirect route based on user role
             $route = match ($user->role) {
@@ -83,7 +76,6 @@ class GoogleController extends Controller
                 'assistant' => route('assistant.dashboard'),
                 default => route('client.dashboard')
             };
-            Log::info('Redirecting to: ' . $route);
     
             return redirect()->intended($route)->with('success', 'You have been logged in successfully.');
 

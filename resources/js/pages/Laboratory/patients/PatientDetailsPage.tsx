@@ -18,10 +18,7 @@ import axios from "axios"
 
 export default function PatientDetailsPage({ patient_data }: { patient_data?: [] }) {
   // Get patientId from props or Inertia page
-  const {id}: any = patient_data
-
-  console.log(patient_data);
-  
+  const {id}: any = patient_data  
 
   const [patient, setPatient] = useState<any>(null)
   const [loading, setLoading] = useState(true)

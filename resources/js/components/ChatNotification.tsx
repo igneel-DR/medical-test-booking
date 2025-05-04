@@ -63,7 +63,6 @@ export default function ChatNotification({ userId }: { userId: number }) {
 
   // Listen for new messages via Echo
   useEffect(() => {
-    //console.log(`ChatNotification subscribing to private channel: chat.${userId}`);
     
     // Use Laravel Echo to listen for the message.sent event
     const channel = echo.private(`chat.${userId}`);
@@ -71,7 +70,6 @@ export default function ChatNotification({ userId }: { userId: number }) {
     // Important: When using Echo, the event name format is '.sent', not 'message.sent'
     // Laravel Echo adds the namespace prefix automatically
     channel.listen('.sent', (data: any) => {
-      //console.log('ChatNotification received message:', data);
       // Increment unread count
       setUnreadCount(prev => prev + 1);
     });

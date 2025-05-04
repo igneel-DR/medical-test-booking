@@ -85,9 +85,6 @@ export function UserRoleDistribution({ data }: UserRoleDistributionProps) {
     cutout: "70%",
   }
 
-  console.log(chartData);
-  
-
   return (
     <Card>
       <CardHeader>

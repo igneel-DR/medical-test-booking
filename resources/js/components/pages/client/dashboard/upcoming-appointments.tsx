@@ -18,7 +18,6 @@ export default function UpcomingAppointments({
 }: UpcomingAppointmentsProps) {
   // Ensure appointments is always an array
 
-  console.log(appointments);
   const appointmentsArray = Array.isArray(appointments) ? appointments : [];
   
   return (

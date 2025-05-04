@@ -105,26 +105,10 @@ export default function BookingModal({ open, onClose, testTypes, laboratories, o
       if (!selectedTestType || !selectedLaboratory || !date || !time) {
         toast.error("Please fill in all fields")
         return
-      }
+      }      
 
-      console.log("Payment succeeded - now creating appointment")
-      
-      // Create the appointment after successful payment verification
-      const appointmentData = {
-        test_type_id: selectedTestType,
-        laboratory_id: selectedLaboratory,
-        appointment_date: format(date, 'yyyy-MM-dd'),
-        appointment_time: time
-      }
-      
-      // Call the API to create the appointment
-      //const response = await dashboardApi.createAppointment(appointmentData)
-      
-      //console.log("Appointment created:", response)
-      
       setPaymentCompleted(true)
       toast.success("Your appointment has been booked and confirmed!")
-      
       
       setTimeout(() => {
         window.location.reload()

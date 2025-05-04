@@ -48,13 +48,6 @@ class WhatsAppService
      */
     public function sendTemplateMessage($to, $templateName, $language = 'en', $components = null)
     {
-        Log::info('Sending WhatsApp template message', [
-            'to' => $to,
-            'templateName' => $templateName,
-            'language' => $language,
-            'components' => $components
-        ]);
-        
         try {            
             $payload = [
                 'messaging_product' => 'whatsapp',
@@ -73,11 +66,6 @@ class WhatsAppService
             if ($components) {
                 $payload['template']['components'] = $components;
             }
-            
-            Log::info('Sending WhatsApp template message', [
-                'to' => $to,
-                'template' => $templateName
-            ]);
             
             $response = Http::withToken($this->token)
                 ->post("{$this->apiUrl}/{$this->phoneNumberId}/messages", $payload);
@@ -130,10 +118,6 @@ class WhatsAppService
                     'body' => $message
                 ]
             ];
-            
-            Log::info('Sending WhatsApp text message', [
-                'to' => $to
-            ]);
             
             $response = Http::withToken($this->token)
                 ->post("{$this->apiUrl}/{$this->phoneNumberId}/messages", $payload);
@@ -387,7 +371,7 @@ class WhatsAppService
             [
                 'type' => 'header',
                 'parameters' => [
-                    ['type' => 'document', 'document' => ['link' => $pdfUrl, 'filename' => $filename]]
+                    ['type' => 'document', 'document' => ['link' => $pdfUrl, 'filename' => "Result.pdf"]]
                 ]
             ],
             [
@@ -396,21 +380,11 @@ class WhatsAppService
                     ['type' => 'text', 'text' => $user->name],
                     ['type' => 'text', 'text' => $patientResult->test_name],
                     ['type' => 'text', 'text' => $patientResult->lab_name],
-                    ['type' => 'text', 'text' => "test2"],
-                    ['type' => 'text', 'text' => "test1"],
-                    ['type' => 'text', 'text' => "Test"]
-                ]
+                    ['type' => 'text', 'text' => $patientResult->report_date->format('d/m/Y')],
+                    ['type' => 'text', 'text' => $patientResult->report_date->format('H:i')]                ]
             ]
         ];
-        
-        $caption = "Your {$patientResult->test_name} results from {$patientResult->lab_name}";
-        
-        Log::info('Sending WhatsApp template message with PDF', [
-            'to' => $user->phone_number,
-            'template' => 'meditest_result',
-            'components' => $components
-        ]);
-        
+                
         return $this->sendTemplateMessage(
             $user->phone_number,
             'meditest_result',

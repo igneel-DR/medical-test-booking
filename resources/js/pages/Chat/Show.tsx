@@ -79,13 +79,11 @@ export default function ChatShow({ recipient, messages: initialMessages, convers
   // Handle incoming messages via Echo
   useEffect(() => {
     // Listen using Laravel Echo instead of Pusher directly
-    //console.log(`Subscribing to private channel: chat.${currentUser.id}`);
     
     const channel = echo.private(`chat.${currentUser.id}`);
     
     // Important: Remove the .message namespace prefix - Laravel Echo adds the namespace itself
     channel.listen('.sent', (data: Message) => {
-      //console.log('Received message via Echo:', data);
       setMessages(prev => [...prev, data]);
       
       // Mark the message as read immediately
@@ -94,7 +92,6 @@ export default function ChatShow({ recipient, messages: initialMessages, convers
     
     // Listen for the 'message.read' event - also remove the namespace prefix
     channel.listen('.read', (data: { id: number, read_at: string }) => {
-      //console.log('Received read receipt via Echo:', data);
       setMessages(prev => 
         prev.map(message => 
           message.id === data.id 
@@ -107,8 +104,6 @@ export default function ChatShow({ recipient, messages: initialMessages, convers
     return () => {
       channel.stopListening('.sent');
       channel.stopListening('.read');
-      //console.log(`Unsubscribed from chat.${currentUser.id}`);
-      // Note: Echo automatically handles unsubscribing when component unmounts
     };
   }, [currentUser.id]);
 
@@ -119,7 +114,6 @@ export default function ChatShow({ recipient, messages: initialMessages, convers
     
     // Important: Echo uses the format '.status' not 'user.status'
     channel.listen('.status', (data: { user_id: number; status: string; last_active_at: string | null }) => {
-      //console.log('User status change:', data);
       if (data.user_id === recipient.id) {
         recipient.last_active_at = data.last_active_at;
       }
@@ -210,13 +204,10 @@ export default function ChatShow({ recipient, messages: initialMessages, convers
     // Handle user join/leave events
     presenceChannel
       .here((users: PresenceUser[]) => {
-        console.log('Users in the chat:', users);
       })
       .joining((user: PresenceUser) => {
-        console.log('User joined:', user);
       })
       .leaving((user: PresenceUser) => {
-        console.log('User left:', user);
         if (user.id === recipient.id) {
           setOtherUserTyping(false);
         }

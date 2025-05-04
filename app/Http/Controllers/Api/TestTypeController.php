@@ -83,8 +83,6 @@ class TestTypeController extends Controller
                 ], 404);
             }
 
-            Log::info('Received test data: ' . json_encode($request->all()));
-
             $validatedData = $request->validate([
                 'tests' => 'required|array',
                 'tests.*.id' => 'required|exists:test_types,id',

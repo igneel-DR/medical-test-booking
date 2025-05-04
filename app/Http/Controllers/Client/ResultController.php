@@ -302,18 +302,12 @@ class ResultController extends Controller
 
     public function exportAll(Request $request)
     {
-        Log::info('ExportAll method called');
-        Log::info('User ID: ' . Auth::id());
-        
         try {
             $results = PatientResult::where('patient_id', Auth::id())
                 ->orderBy('report_date', 'desc')
                 ->get();
 
-            Log::info('Number of results found: ' . $results->count());
-
             if ($results->isEmpty()) {
-                Log::info('No results found for user');
                 return response()->json([
                     'message' => 'No test results found to export'
                 ], 404);
@@ -321,7 +315,6 @@ class ResultController extends Controller
 
             // Create a temporary directory
             $tempDir = sys_get_temp_dir() . '/test-results-' . Auth::id() . '-' . time();
-            Log::info('Creating temporary directory: ' . $tempDir);
             
             if (!file_exists($tempDir)) {
                 mkdir($tempDir, 0755, true);
@@ -331,7 +324,6 @@ class ResultController extends Controller
             $zip = new \ZipArchive();
             $zipFileName = 'test-results-' . Auth::id() . '-' . now()->format('Y-m-d-H-i-s') . '.zip';
             $zipPath = $tempDir . '/' . $zipFileName;
-            Log::info('Creating ZIP file: ' . $zipPath);
 
             if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== TRUE) {
                 Log::error('Failed to create ZIP file');
@@ -340,7 +332,6 @@ class ResultController extends Controller
 
             foreach ($results as $result) {
                 try {
-                    Log::info('Processing result ID: ' . $result->id);
                     $pdf = PDF::loadView('pdf.test-result-detailed', [
                         'result' => $result,
                         'parameters' => $result->parameters,
@@ -356,7 +347,6 @@ class ResultController extends Controller
 
                     // Save PDF to temporary file
                     $pdfPath = $tempDir . '/' . $filename;
-                    Log::info('Saving PDF: ' . $pdfPath);
                     $pdf->save($pdfPath);
 
                     // Add file to ZIP
@@ -371,7 +361,6 @@ class ResultController extends Controller
             }
 
             $zip->close();
-            Log::info('ZIP file created successfully');
 
             if (!file_exists($zipPath)) {
                 Log::error('ZIP file not found after creation');

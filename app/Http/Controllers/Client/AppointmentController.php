@@ -25,7 +25,6 @@ class AppointmentController extends Controller
             ->orderBy('appointment_date', 'asc')
             ->get();
 
-        Log::info(json_encode($appointments));
         return Inertia::render('Client/Appointments', [
             'appointments' => $appointments
         ]);

@@ -234,10 +234,6 @@ class ResultController extends Controller
             if ($patient->phone_number) {
                 $whatsAppService = new \App\Services\WhatsAppService();
                 $pdfUrl = $result->getSecurePdfUrl(1440); // 24 hours validity
-                
-                // Log the URL to make sure it's in the desired format
-                Log::info('Generated PDF URL: ' . $pdfUrl);
-                
                 $whatsAppService->sendTestResult($result, $pdfUrl);
             }
         } catch (\Exception $e) {

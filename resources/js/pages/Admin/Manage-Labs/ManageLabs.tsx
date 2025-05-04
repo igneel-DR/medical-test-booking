@@ -187,13 +187,11 @@ export default function ManageLabsPage() {
   };
 
   const handleViewLabDetails = (lab: Laboratory) => {
-    console.log("Navigating to lab details:", lab.id);
     router.visit(route('labs.show', lab.id));
   };
 
   const handleManageLabTests = (lab: Laboratory) => {
     // For now just navigate to the lab details page with a tests anchor
-    console.log("Navigating to lab tests:", lab.id);
     router.visit(route('labs.show', lab.id) + '#tests');
   };
 

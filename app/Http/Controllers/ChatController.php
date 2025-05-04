@@ -74,16 +74,6 @@ class ChatController extends Controller
             'recipient_id' => $validated['recipient_id'],
             'content' => $validated['content'],
         ]);
-        
-        // Log message info before broadcasting
-        Log::info('Broadcasting message', [
-            'message_id' => $message->id,
-            'sender_id' => $user->id,
-            'recipient_id' => $validated['recipient_id'],
-            'channel' => 'chat.' . $validated['recipient_id'],
-            'event' => 'message.sent'
-        ]);
-        
         // Broadcast the message to the recipient
         event(new MessageSent($message, $user));
         
@@ -108,15 +98,6 @@ class ChatController extends Controller
             ->get();
         
         foreach ($messages as $message) {
-            // Log read status before broadcasting
-            Log::info('Marking message as read', [
-                'message_id' => $message->id,
-                'recipient_id' => $user->id,
-                'sender_id' => $message->sender_id,
-                'channel' => 'chat.' . $message->sender_id,
-                'event' => 'message.read'
-            ]);
-            
             $message->markAsRead();
         }
         
@@ -230,14 +211,6 @@ class ChatController extends Controller
             'recipient_id' => $user->id, // Send to self for testing
             'content' => 'Test message: ' . now()->format('Y-m-d H:i:s.u'),
             'created_at' => now(),
-        ]);
-        
-        // Log the test
-        Log::info('DEBUG: Testing broadcast event', [
-            'user_id' => $user->id,
-            'channel' => 'chat.' . $user->id,
-            'event' => 'message.sent',
-            'timestamp' => now()->format('Y-m-d H:i:s.u'),
         ]);
         
         // Broadcast the test message

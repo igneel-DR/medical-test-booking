@@ -47,9 +47,8 @@ interface AppointmentsProps {
 }
 
 export default function Appointments({ appointments, laboratory }: AppointmentsProps) {
-  console.log(appointments);
   
-    const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('');
   const [showPinVerification, setShowPinVerification] = useState(false);

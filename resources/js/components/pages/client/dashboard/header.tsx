@@ -10,7 +10,6 @@ interface HeaderProps {
 }
 
 export default function   DashboardHeader({ userName, userPicture, daysToNextAppointment, onBookTest }: HeaderProps) {
-  console.log(userPicture);
   
   return (
     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
