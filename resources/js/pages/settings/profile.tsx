@@ -101,7 +101,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                                 {photoPreview ? (
                                     <AvatarImage src={photoPreview} alt={auth.user.name} />
                                 ) : auth.user.profile_photo ? (
-                                    <AvatarImage src={`/storage/${auth.user.profile_photo}`} alt={auth.user.name} />
+                                    <AvatarImage src={`${auth.user.profile_photo}`} alt={auth.user.name} />
                                 ) : (
                                     <AvatarFallback className="rounded-full bg-neutral-200 text-black text-lg dark:bg-neutral-700 dark:text-white">
                                         {getInitials(auth.user.name)}

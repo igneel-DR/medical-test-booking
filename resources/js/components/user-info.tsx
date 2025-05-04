@@ -9,7 +9,7 @@ export function UserInfo({ user, showEmail = false }: { user: User; showEmail?: 
         <>
             <Avatar className="h-8 w-8 overflow-hidden rounded-full">
                 {user.profile_photo ? (
-                    <AvatarImage src={`${window.location.origin}/storage/${user.profile_photo}`} alt={user.name} />
+                    <AvatarImage src={user.profile_photo} alt={user.name} />
                 ) : user.avatar ? (
                     <AvatarImage src={user.avatar} alt={user.name} />
                 ) : (

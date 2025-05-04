@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
 {
@@ -139,7 +140,9 @@ class User extends Authenticatable
     public function getProfilePhotoAttribute()
     {
         if ($this->attributes['profile_photo']) {
-            return asset('storage/' . $this->attributes['profile_photo']);
+            
+            error_log(Storage::url($this->attributes['profile_photo']));
+            return Storage::url($this->attributes['profile_photo']);
         }
         
         // Generate a default avatar using initials
