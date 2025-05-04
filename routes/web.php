@@ -29,6 +29,11 @@ Route::get('/test_{clientName}_{testName}_{testId}_{pdfId}', [Client\ResultContr
 Route::post('/test_{clientName}_{testName}_{testId}_{pdfId}', [Client\ResultController::class, 'AccessSharedResult'])->name('shared.result.access');
 Route::get('/test_{clientName}_{testName}_{testId}_{pdfId}/pdf', [Client\ResultController::class, 'downloadSharedPDF'])->name('shared.result.pdf');
 
+// Add the new format with .pdf at the end
+Route::get('/results/result_{resultId}.pdf', [Client\ResultController::class, 'downloadSecurePdf'])
+    ->name('results.download.secure')
+    ->middleware('signed');
+
 Route::middleware(['auth', 'verified'])->group(function () {
 
     // Chat routes - specific routes before wildcard routes
@@ -69,6 +74,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/payments/invoice/{payment}', [PaymentController::class, 'downloadInvoice'])
             ->name('payments.invoice')
             ->middleware('auth');
+
     });
 
     // Lab Owner

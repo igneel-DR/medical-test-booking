@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use App\Models\SharedResult;
+use Illuminate\Support\Facades\Storage;
 
 class ResultController extends Controller 
 {
@@ -396,5 +397,31 @@ class ResultController extends Controller
             ->get();
 
         return response()->json($results);
+    }
+
+    /**
+     * Download a test result PDF securely using a signed URL
+     */
+    public function downloadSecurePdf(Request $request, $resultId)
+    {
+        // Verify the signature already done by middleware
+        $result = PatientResult::findOrFail($resultId);
+        
+        // Check if the PDF exists
+        if (empty($result->pdf_path) || !Storage::disk('test_results')->exists($result->pdf_path)) {
+            abort(404, 'PDF file not found');
+        }
+        
+        // Return the file as a download response
+        return response()->streamDownload(
+            function () use ($result) {
+                echo Storage::disk('test_results')->get($result->pdf_path);
+            },
+            basename($result->pdf_path),
+            [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . basename($result->pdf_path) . '"'
+            ]
+        );
     }
 }

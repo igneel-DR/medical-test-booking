@@ -222,9 +222,33 @@ class ResultController extends Controller
         $appointment->status = 'completed';
         $appointment->save();
         
+        // Generate PDF for the test result and store it securely
+        $this->generateAndStorePdf($result);
+        
         // Send notification to the patient
         $patient = User::find($request->user_id);
         $patient->notify(new TestResultReady($result));
+        
+        // If patient has WhatsApp enabled, send result notification via WhatsApp
+        try {
+            if ($patient->phone_number) {
+                $whatsAppService = new \App\Services\WhatsAppService();
+                $pdfUrl = $result->getSecurePdfUrl(1440); // 24 hours validity
+                
+                // Log the URL to make sure it's in the desired format
+                Log::info('Generated PDF URL: ' . $pdfUrl);
+                
+                $whatsAppService->sendTestResult($result, $pdfUrl);
+            }
+        } catch (\Exception $e) {
+            Log::error('Failed to send test result via WhatsApp: ' . $e->getMessage());
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Test result successfully created',
+            'result_id' => $result->id
+        ]);
     }
     
     /**
@@ -371,5 +395,33 @@ class ResultController extends Controller
                 'message' => 'An error occurred: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * Generate and store a PDF file for the test result
+     */
+    private function generateAndStorePdf(PatientResult $result)
+    {
+        // Make sure we load all the needed relationships
+        $result->load(['parameters', 'patient']);
+        
+        // Generate PDF
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.test-result-detailed', [
+            'result' => $result,
+            'parameters' => $result->parameters,
+            'patient' => $result->patient,
+        ]);
+        
+        // Generate a unique filename
+        $filename = $result->generatePdfFilename();
+        
+        // Store PDF in private storage
+        Storage::disk('test_results')->put($filename, $pdf->output());
+        
+        // Update the result record with the PDF path
+        $result->pdf_path = $filename;
+        $result->save();
+        
+        return $filename;
     }
 }

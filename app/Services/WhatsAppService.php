@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Log;
 use App\Models\Appointment;
 use App\Models\User;
 use App\Models\Payment;
+use Illuminate\Support\Str;
 
 class WhatsAppService
 {
@@ -359,5 +360,62 @@ class WhatsAppService
                 'error' => $e->getMessage()
             ];
         }
+    }
+    /**
+     * Send test result notification with PDF to patient
+     */
+    public function sendTestResult($patientResult, $pdfUrl)
+    {
+        $user = $patientResult->patient;
+        
+        if (!$user || !$user->phone_number) {
+            return [
+                'success' => false, 
+                'message' => 'User has no phone number'
+            ];
+        }
+        
+        // Then send the PDF document
+        $filename = sprintf(
+            '%s_Result_%s.pdf', 
+            Str::slug($patientResult->test_name),
+            $patientResult->report_date->format('Y-m-d')
+        );
+
+        // First, send a template message to notify about result availability
+        $components = [
+            [
+                'type' => 'header',
+                'parameters' => [
+                    ['type' => 'document', 'document' => ['link' => $pdfUrl, 'filename' => $filename]]
+                ]
+            ],
+            [
+                'type' => 'body',
+                'parameters' => [
+                    ['type' => 'text', 'text' => $user->name],
+                    ['type' => 'text', 'text' => $patientResult->test_name],
+                    ['type' => 'text', 'text' => $patientResult->lab_name],
+                    ['type' => 'text', 'text' => "test2"],
+                    ['type' => 'text', 'text' => "test1"],
+                    ['type' => 'text', 'text' => "Test"]
+                ]
+            ]
+        ];
+        
+        $caption = "Your {$patientResult->test_name} results from {$patientResult->lab_name}";
+        
+        Log::info('Sending WhatsApp template message with PDF', [
+            'to' => $user->phone_number,
+            'template' => 'meditest_result',
+            'components' => $components
+        ]);
+        
+        return $this->sendTemplateMessage(
+            $user->phone_number,
+            'meditest_result',
+            'en',
+            $components
+        );
     }
 } 
