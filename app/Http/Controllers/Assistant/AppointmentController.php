@@ -109,8 +109,11 @@ class AppointmentController extends Controller
         $validated = $request->validate([
             'appointment_id' => 'required|exists:appointments,id',
             'message' => 'required|string',
-            'channel' => 'required|in:email,whatsapp,both',
+            'channel' => 'string|in:email,whatsapp,both',
         ]);
+        
+        // Default to WhatsApp if channel isn't specified
+        $channel = $validated['channel'] ?? 'whatsapp';
         
         $assistant = Auth::user()->assistant;
         
@@ -130,11 +133,13 @@ class AppointmentController extends Controller
         $channels = [];
         
         // Send via email
-        if ($validated['channel'] === 'email' || $validated['channel'] === 'both') {
+        if ($channel === 'email' || $channel === 'both') {
             if ($appointment->user->email) {
                 try {
+                    // Make sure we're passing the correct User model type - use findOrFail to get a User model
+                    $assistantUser = \App\Models\User::findOrFail(Auth::id());
                     // Send notification to the user via email
-        $appointment->user->notify(new \App\Notifications\AppointmentReminder($appointment, $validated['message'], Auth::user()));
+                    $appointment->user->notify(new \App\Notifications\AppointmentReminder($appointment, $validated['message'], $assistantUser));
                     $channels[] = 'email';
                 } catch (\Exception $e) {
                     Log::error('Failed to send email reminder: ' . $e->getMessage());
@@ -144,16 +149,19 @@ class AppointmentController extends Controller
         }
         
         // Send via WhatsApp
-        if ($validated['channel'] === 'whatsapp' || $validated['channel'] === 'both') {
+        if ($channel === 'whatsapp' || $channel === 'both') {
             if ($appointment->user->phone_number) {
                 try {
                     $whatsappService = new WhatsAppService();
+                    // Ensure we capture the result of the method call
                     $result = $whatsappService->sendAppointmentReminder($appointment, $validated['message']);
                     
-                    if ($result['success']) {
+                    // Check if result is an array with a success key
+                    if (is_array($result) && isset($result['success']) && $result['success']) {
                         $channels[] = 'whatsapp';
                     } else {
-                        Log::error('Failed to send WhatsApp reminder: ' . $result['message']);
+                        $errorMessage = is_array($result) && isset($result['message']) ? $result['message'] : 'Unknown error';
+                        Log::error('Failed to send WhatsApp reminder: ' . $errorMessage);
                         $success = false;
                     }
                 } catch (\Exception $e) {
@@ -172,7 +180,7 @@ class AppointmentController extends Controller
         ]);
     }
     
-    public function sendUpcomingNotifications()
+    public function sendUpcomingNotifications(Request $request)
     {
         $assistant = Auth::user()->assistant;
         
@@ -183,33 +191,70 @@ class AppointmentController extends Controller
             ], 403);
         }
         
-        // Find upcoming appointments (within the next 24 hours)
-        $tomorrow = Carbon::tomorrow();
-        $today = Carbon::today();
+        // Get the day for which to send reminders (today or tomorrow)
+        $reminderDay = $request->input('day', 'tomorrow');
         
-        $upcomingAppointments = Appointment::with('user')
+        // Find upcoming appointments
+        $startDate = ($reminderDay === 'today') ? Carbon::today() : Carbon::tomorrow();
+        $endDate = ($reminderDay === 'today') ? Carbon::today() : Carbon::tomorrow();
+        
+        $upcomingAppointments = Appointment::with(['user', 'laboratory', 'testType'])
             ->where('laboratory_id', $assistant->laboratory_id)
-            ->whereDate('appointment_date', '>=', $today)
-            ->whereDate('appointment_date', '<=', $tomorrow)
+            ->whereDate('appointment_date', '>=', $startDate)
+            ->whereDate('appointment_date', '<=', $endDate)
             ->where('status', '!=', 'cancelled')
             ->get();
-            
-        $count = 0;
+        
+        if ($upcomingAppointments->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'message' => "No upcoming appointments found for {$reminderDay}."
+            ]);
+        }
+        
+        $whatsappService = new WhatsAppService();
+        $countSuccess = 0;
+        $countFailed = 0;
+        $errors = [];
         
         foreach ($upcomingAppointments as $appointment) {
-            // Send reminder notification
-            $appointment->user->notify(new \App\Notifications\AppointmentReminder(
-                $appointment,
-                'This is a reminder about your upcoming appointment tomorrow.',
-                Auth::user()
-            ));
+            // Skip if user has no phone number
+            if (!$appointment->user || !$appointment->user->phone_number) {
+                $countFailed++;
+                $errors[] = "User ID {$appointment->user_id}: No phone number";
+                continue;
+            }
             
-            $count++;
+            try {
+                // Send WhatsApp reminder
+                $result = $whatsappService->sendAppointmentReminder($appointment);
+                
+                if (is_array($result) && isset($result['success']) && $result['success']) {
+                    $countSuccess++;
+                    
+                    // Also log this notification
+                    $appointment->update([
+                        'reminder_sent_at' => now(),
+                    ]);
+                } else {
+                    $errorMessage = is_array($result) && isset($result['message']) ? $result['message'] : 'Unknown error';
+                    $errors[] = "User ID {$appointment->user_id}: {$errorMessage}";
+                    $countFailed++;
+                }
+            } catch (\Exception $e) {
+                Log::error('Failed to send WhatsApp reminder: ' . $e->getMessage());
+                $errors[] = "User ID {$appointment->user_id}: {$e->getMessage()}";
+                $countFailed++;
+            }
         }
         
         return response()->json([
-            'success' => true,
-            'message' => "Sent notifications to {$count} patients with upcoming appointments."
+            'success' => $countSuccess > 0,
+            'message' => "Sent reminders to {$countSuccess} patients with upcoming appointments. Failed: {$countFailed}.",
+            'total' => $upcomingAppointments->count(),
+            'success_count' => $countSuccess,
+            'failed_count' => $countFailed,
+            'errors' => $errors
         ]);
     }
 }

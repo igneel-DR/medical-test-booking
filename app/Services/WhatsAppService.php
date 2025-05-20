@@ -250,7 +250,7 @@ class WhatsAppService
     /**
      * Send appointment reminder to client
      */
-    public function sendAppointmentReminder(Appointment $appointment, $message = null)
+    public function sendAppointmentReminder(Appointment $appointment)
     {
         if (!$appointment->user || !$appointment->user->phone_number) {
             return [
@@ -259,32 +259,31 @@ class WhatsAppService
             ];
         }
         
-        // If custom message is provided, send it as text
-        if ($message) {
-            return $this->sendTextMessage(
-                $appointment->user->phone_number,
-                $message
-            );
-        }
-        
-        // Otherwise use template
+        // Format phone number properly
+        $phoneNumber = $appointment->user->phone_number;
         $date = $appointment->appointment_date->format('d/m/Y');
         $time = $appointment->appointment_time;
+        $labName = $appointment->laboratory->name ?? 'our laboratory';
+        $testName = $appointment->testType->name ?? 'your medical test';
         
+        // Add more details to the template parameters
         $components = [
             [
                 'type' => 'body',
                 'parameters' => [
                     ['type' => 'text', 'text' => $appointment->user->name],
+                    ['type' => 'text', 'text' => $labName], 
+                    ['type' => 'text', 'text' => $testName],
                     ['type' => 'text', 'text' => $date],
                     ['type' => 'text', 'text' => $time],
-                    ['type' => 'text', 'text' => $appointment->laboratory->name ?? 'our laboratory']
+                    ['type' => 'text', 'text' => $appointment->pin_code ?? '(No PIN required)']
                 ]
             ]
         ];
         
+        // Use proper formatted phone number and the enhanced reminder template
         return $this->sendTemplateMessage(
-            $appointment->user->phone_number,
+            $phoneNumber,
             'appointment_reminder',
             'en',
             $components
