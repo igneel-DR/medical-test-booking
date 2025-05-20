@@ -375,7 +375,7 @@ export default function MainLayout({ children, userAvatar }: DashboardLayoutProp
   }, [])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
+    <div className="flex h-screen overflow-hidden bg-background">
 
       <div className="flex flex-col flex-1 w-0 overflow-hidden">
       <header className="fixed top-0 left-0 right-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-background px-4 md:px-6 shadow-sm">
@@ -405,7 +405,7 @@ export default function MainLayout({ children, userAvatar }: DashboardLayoutProp
               </label>
               <div className="relative">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                  <SearchIcon className="h-5 w-5 text-gray-400" aria-hidden="true" />
+                  <SearchIcon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                 </div>
                 <Input
                   id="search"
@@ -420,15 +420,15 @@ export default function MainLayout({ children, userAvatar }: DashboardLayoutProp
               
               {/* Search Results Dropdown */}
               {showResults && (
-                <div className="absolute top-full left-0 w-full mt-1 bg-white rounded-md shadow-lg border z-50 max-h-80 overflow-y-auto">
+                <div className="absolute top-full left-0 w-full mt-1 bg-background rounded-md shadow-lg border z-50 max-h-80 overflow-y-auto">
                   {isSearching ? (
                     <div className="p-4 text-center">
-                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-300 mx-auto"></div>
-                      <p className="mt-2 text-sm text-gray-500">Searching...</p>
+                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-muted-foreground mx-auto"></div>
+                      <p className="mt-2 text-sm text-muted-foreground">Searching...</p>
                     </div>
                   ) : searchResults.length === 0 ? (
                     <div className="p-4 text-center">
-                      <p className="text-sm text-gray-500">No results found</p>
+                      <p className="text-sm text-muted-foreground">No results found</p>
                     </div>
                   ) : (
                     <div className="py-2">
@@ -436,7 +436,7 @@ export default function MainLayout({ children, userAvatar }: DashboardLayoutProp
                         <Link
                           key={`${result.type}-${result.id}`}
                           href={result.url}
-                          className="block px-4 py-2 hover:bg-gray-100"
+                          className="block px-4 py-2 hover:bg-muted"
                           onClick={() => setShowResults(false)}
                         >
                           <div className="flex items-start">
@@ -448,8 +448,8 @@ export default function MainLayout({ children, userAvatar }: DashboardLayoutProp
                               {result.type === 'result' && <FileTextIcon className="h-5 w-5 text-red-500" />}
                             </div>
                             <div>
-                              <p className="text-sm font-medium text-gray-900">{result.title}</p>
-                              <p className="text-xs text-gray-500">{result.description}</p>
+                              <p className="text-sm font-medium text-foreground">{result.title}</p>
+                              <p className="text-xs text-muted-foreground">{result.description}</p>
                             </div>
                             <div className="ml-auto">
                               <Badge variant="outline" className="text-xs">
@@ -484,7 +484,7 @@ export default function MainLayout({ children, userAvatar }: DashboardLayoutProp
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative">
-                  <BellIcon className="h-5 w-5 text-gray-500" />
+                  <BellIcon className="h-5 w-5 text-muted-foreground" />
                   {notificationCount > 0 && (
                     <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
                       {notificationCount > 99 ? '99+' : notificationCount}
@@ -502,15 +502,15 @@ export default function MainLayout({ children, userAvatar }: DashboardLayoutProp
                 <DropdownMenuSeparator />
                 {loading ? (
                   <div className="px-4 py-8 text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-300 mx-auto"></div>
-                    <p className="mt-2 text-sm text-gray-500">Loading notifications...</p>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-muted-foreground mx-auto"></div>
+                    <p className="mt-2 text-sm text-muted-foreground">Loading notifications...</p>
                   </div>
                 ) : notifications.length === 0 ? (
                   <div className="px-4 py-8 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-100">
-                      <BellIcon className="h-6 w-6 text-gray-400" />
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+                      <BellIcon className="h-6 w-6 text-muted-foreground" />
                     </div>
-                    <p className="mt-2 text-sm text-gray-500">No new notifications</p>
+                    <p className="mt-2 text-sm text-muted-foreground">No new notifications</p>
                   </div>
                 ) : (
                   <>
@@ -528,23 +528,23 @@ export default function MainLayout({ children, userAvatar }: DashboardLayoutProp
                           key={notification.id}
                           className={cn(
                             "px-4 py-3",
-                            !notification.read_at && "bg-blue-50"
+                            !notification.read_at && "bg-blue-50 dark:bg-blue-950/30"
                           )}
                         >
                           <div className="flex justify-between">
-                            <p className="text-sm font-medium text-gray-900">{notification.data.title}</p>
+                            <p className="text-sm font-medium text-foreground">{notification.data.title}</p>
                             <button
                               onClick={() => markAsRead(notification.id)}
                               className={cn(
-                                "text-xs text-gray-500",
-                                !notification.read_at && "text-blue-600 hover:text-blue-800"
+                                "text-xs text-muted-foreground",
+                                !notification.read_at && "text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                               )}
                             >
                               {notification.read_at ? 'Read' : 'Mark as read'}
                             </button>
                           </div>
-                          <p className="mt-1 text-sm text-gray-500">{notification.data.description}</p>
-                          <p className="mt-1 text-xs text-gray-400">{formatRelativeTime(notification.created_at)}</p>
+                          <p className="mt-1 text-sm text-muted-foreground">{notification.data.description}</p>
+                          <p className="mt-1 text-xs text-muted-foreground/70">{formatRelativeTime(notification.created_at)}</p>
                         </div>
                       ))}
                     </ScrollArea>
@@ -563,7 +563,7 @@ export default function MainLayout({ children, userAvatar }: DashboardLayoutProp
                   </Avatar>
                   <div className="ml-2 hidden lg:flex flex-col items-start">
                     <span className="text-sm font-medium">{userName}</span>
-                    <span className="text-xs text-gray-500 flex items-center">
+                    <span className="text-xs text-muted-foreground flex items-center">
                       {getRoleIcon()}
                       {getRoleTitle()}
                     </span>

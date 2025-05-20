@@ -237,7 +237,7 @@ class WhatsAppService
             ]
         ];
         
-        $invoice_template = env('APP_ENV') === 'production' ? 'meditest_invoice_prod' : 'invoice_template';
+        $invoice_template = env('APP_ENV') === 'production' ? 'meditest_invoice_prod' : 'meditest_invoice';
         
         return $this->sendTemplateMessage(
             $user->phone_number,

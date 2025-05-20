@@ -99,15 +99,15 @@ export default function Appointments() {
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800'
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
       case 'confirmed':
-        return 'bg-green-100 text-green-800'
+        return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
       case 'cancelled':
-        return 'bg-red-100 text-red-800'
+        return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
       case 'completed':
-        return 'bg-blue-100 text-blue-800'
+        return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'
     }
   }
 
@@ -125,25 +125,25 @@ export default function Appointments() {
     <MainLayout>
       <div className="container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">My Appointments</h1>
+          <h1 className="text-2xl font-bold text-foreground">My Appointments</h1>
         </div>
 
         {appointments.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-500">No appointments found.</p>
+            <p className="text-muted-foreground">No appointments found.</p>
           </div>
         ) : (
-          <div className="bg-white shadow overflow-hidden sm:rounded-md">
-            <ul className="divide-y divide-gray-200">
+          <div className="bg-background shadow overflow-hidden sm:rounded-md">
+            <ul className="divide-y divide-border">
               {appointments.map((appointment) => (
                 <li key={appointment.id}>
                   <div className="px-4 py-4 sm:px-6">
                     <div className="flex items-center justify-between">
                       <div className="flex flex-col">
-                        <p className="text-sm font-medium text-gray-900">
+                        <p className="text-sm font-medium text-foreground">
                           Test: {appointment.test_type?.name}
                         </p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-muted-foreground">
                           Laboratory: {appointment.laboratory?.name}
                         </p>
                       </div>
@@ -151,7 +151,7 @@ export default function Appointments() {
                         <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadgeColor(appointment.status)}`}>
                           {appointment.status}
                         </span>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-muted-foreground">
                         {format(new Date(appointment.appointment_date), 'PPP')} at{' '}
                         {appointment.appointment_time}
                         </p>
@@ -162,13 +162,13 @@ export default function Appointments() {
                         <>
                           <button
                             onClick={() => handleRescheduleClick(appointment)}
-                            className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200"
+                            className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200 dark:text-blue-300 dark:bg-blue-900/30 dark:hover:bg-blue-900/50"
                           >
                             Reschedule
                           </button>
                           <button
                             onClick={() => handleCancelClick(appointment.id)}
-                            className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-red-700 bg-red-100 hover:bg-red-200"
+                            className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-red-700 bg-red-100 hover:bg-red-200 dark:text-red-300 dark:bg-red-900/30 dark:hover:bg-red-900/50"
                           >
                             Cancel
                           </button>
@@ -178,7 +178,7 @@ export default function Appointments() {
                       {appointment.payment && appointment.payment.status === 'completed' && (
                         <button
                           onClick={() => dashboardApi.downloadInvoice(appointment.payment.id)}
-                          className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-green-700 bg-green-100 hover:bg-green-200"
+                          className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-green-700 bg-green-100 hover:bg-green-200 dark:text-green-300 dark:bg-green-900/30 dark:hover:bg-green-900/50"
                         >
                           <Download className="w-4 h-4 mr-1" />
                           Invoice

@@ -30,7 +30,7 @@ class GoogleController extends Controller
         try {
             // Try to get the Google user information
             try {
-                $googleUser = Socialite::driver('google')->user();
+                $googleUser = Socialite::driver('google')->stateless()->user();
             } catch (Exception $e) {
                 Log::error('Failed to get Google user: ' . $e->getMessage());
                 Log::error('Exception class: ' . get_class($e));

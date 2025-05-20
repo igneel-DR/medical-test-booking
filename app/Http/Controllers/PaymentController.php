@@ -285,14 +285,13 @@ class PaymentController extends Controller
             $payment->amount = $paymentIntent->amount / 100; // Convert from cents
             $payment->payment_id = $paymentIntentId;
             $payment->status = 'completed';
+            $payment->payment_method = $paymentIntent->payment_method;
             $payment->save();
             
             // Send invoice email
             try {
                 $userEmail = !empty($validated['email']) ? $validated['email'] : Auth::user()->email;
-                
                 Mail::to($userEmail)->send(new PaymentInvoice($payment));
-                
             } catch (\Exception $emailEx) {
                 Log::error('Failed to send payment invoice email: ' . $emailEx->getMessage(), [
                     'user_id' => Auth::id(),

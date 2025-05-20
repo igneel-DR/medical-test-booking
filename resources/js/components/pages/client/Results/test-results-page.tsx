@@ -132,7 +132,7 @@ export default function TestResultsPage({ initialResults = { data: [], current_p
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Test Results</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">Test Results</h1>
         <p className="text-muted-foreground">View and manage your medical test results</p>
       </div>
 
@@ -259,8 +259,8 @@ function ResultCard({ result, onViewDetails, onDownloadPDF }: ResultCardProps) {
             variant={result.status === "normal" ? "success" : "destructive"}
             className={
               result.status === "normal"
-                ? "bg-green-100 text-green-800 hover:bg-green-200"
-                : "bg-red-100 text-red-800 hover:bg-red-200"
+                ? "bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-300 dark:hover:bg-green-900/50"
+                : "bg-red-100 text-red-800 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-300 dark:hover:bg-red-900/50"
             }
           >
             {result.status === "normal" ? "Normal" : "Abnormal"}
@@ -271,14 +271,14 @@ function ResultCard({ result, onViewDetails, onDownloadPDF }: ResultCardProps) {
         <div className="grid grid-cols-2 gap-4 text-sm">
           <div>
             <Label className="text-muted-foreground">Date</Label>
-            <div className="flex items-center mt-1">
+            <div className="flex items-center mt-1 text-foreground">
               <CalendarIcon className="mr-1 h-3 w-3 text-muted-foreground" />
               <span>{new Date(result.date).toLocaleDateString()}</span>
             </div>
           </div>
           <div>
             <Label className="text-muted-foreground">Referring Doctor</Label>
-            <div className="mt-1">{result.doctor}</div>
+            <div className="mt-1 text-foreground">{result.doctor}</div>
           </div>
         </div>
         <div className="flex gap-2 mt-4">
@@ -295,4 +295,3 @@ function ResultCard({ result, onViewDetails, onDownloadPDF }: ResultCardProps) {
     </Card>
   )
 }
-

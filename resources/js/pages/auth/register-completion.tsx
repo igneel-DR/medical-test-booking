@@ -1,10 +1,7 @@
 import { Head, useForm } from "@inertiajs/react"
 import { LoaderCircle, User, MapPin, Check, Phone } from "lucide-react"
 import { type FormEventHandler, useState } from "react"
-import PhoneInput from "react-phone-number-input"
-import "react-phone-number-input/style.css"
-import "@/../../resources/css/phone-input.css"
-
+import PhoneNumber from "@/components/ui/phone-number"
 import InputError from "@/components/input-error"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -39,35 +36,22 @@ export default function RegisterCompletion() {
     >
       <Head title="Complete Registration" />
       <div className="w-full max-w-md mx-auto">
-        <div className="bg-white dark:bg-gray-800 shadow-md rounded-lg p-6 animate-fadeIn">
+        <div className="bg-background shadow-md rounded-lg p-6 animate-fadeIn">
           <form className="flex flex-col gap-6" onSubmit={submit}>
             <div className="grid gap-6">
               {/* Phone Number Field */}
               <div className="grid gap-2">
-                <Label
-                  htmlFor="phone_number"
-                  className={`transition-colors duration-200 ${focusedField === "phone_number" ? "text-primary" : ""}`}
-                >
-                  Phone Number
-                </Label>
-                <div className="relative">
-                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 z-10">
-                    <Phone size={18} />
-                  </div>
-                  <PhoneInput
-                    international
-                    defaultCountry="US"
+                  <PhoneNumber
+                    label="Phone Number"
+                    country="ma"
+                    preferredCountries={["ma"]}
                     value={data.phone_number}
                     onChange={(value) => setData("phone_number", value || "")}
                     disabled={processing}
-                    id="phone_number"
-                    required
-                    autoFocus
-                    className="transition-all duration-200 border border-gray-300 rounded-md focus:border-primary focus:ring-2 focus:ring-primary/20 w-full pl-10"
                     onFocus={() => setFocusedField("phone_number")}
                     onBlur={() => setFocusedField(null)}
+                    className="transition-all duration-200 border-input focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
-                </div>
                 <InputError message={errors.phone_number} className="mt-2" />
               </div>
 
@@ -80,7 +64,7 @@ export default function RegisterCompletion() {
                   Address
                 </Label>
                 <div className="relative">
-                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                  <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
                     <MapPin size={18} />
                   </div>
                   <Input
@@ -91,7 +75,7 @@ export default function RegisterCompletion() {
                     onChange={(e) => setData("address", e.target.value)}
                     disabled={processing}
                     placeholder="Your full address"
-                    className="pl-10 transition-all duration-200 border-gray-300 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    className="pl-10 transition-all duration-200 border-input focus:border-primary focus:ring-2 focus:ring-primary/20"
                     onFocus={() => setFocusedField("address")}
                     onBlur={() => setFocusedField(null)}
                   />
@@ -120,7 +104,7 @@ export default function RegisterCompletion() {
                     onClick={() => setData("gender", "male")}
                     disabled={processing}
                   >
-                    <User size={24} className={data.gender === "male" ? "text-primary" : "text-gray-500"} />
+                    <User size={24} className={data.gender === "male" ? "text-primary" : "text-muted-foreground"} />
                     <span className="mt-2">Male</span>
                     {data.gender === "male" && (
                       <div className="absolute top-2 right-2">
@@ -140,7 +124,7 @@ export default function RegisterCompletion() {
                     onClick={() => setData("gender", "female")}
                     disabled={processing}
                   >
-                    <User size={24} className={data.gender === "female" ? "text-primary" : "text-gray-500"} />
+                    <User size={24} className={data.gender === "female" ? "text-primary" : "text-muted-foreground"} />
                     <span className="mt-2">Female</span>
                     {data.gender === "female" && (
                       <div className="absolute top-2 right-2">
@@ -160,7 +144,7 @@ export default function RegisterCompletion() {
                     onClick={() => setData("gender", "other")}
                     disabled={processing}
                   >
-                    <User size={24} className={data.gender === "other" ? "text-primary" : "text-gray-500"} />
+                    <User size={24} className={data.gender === "other" ? "text-primary" : "text-muted-foreground"} />
                     <span className="mt-2">Other</span>
                     {data.gender === "other" && (
                       <div className="absolute top-2 right-2">

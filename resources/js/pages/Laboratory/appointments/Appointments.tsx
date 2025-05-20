@@ -174,7 +174,7 @@ export default function AppointmentsPage({ appointments: initialAppointments, pa
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Appointments</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-foreground">Appointments</h1>
             <p className="text-muted-foreground">View and manage upcoming appointments</p>
           </div>
           <Link href="/laboratory/appointments/create">
@@ -224,7 +224,7 @@ export default function AppointmentsPage({ appointments: initialAppointments, pa
             {isFilterOpen && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                 <div>
-                  <label className="text-sm font-medium mb-1 block">Date</label>
+                  <label className="text-sm text-foreground font-medium mb-1 block">Date</label>
                   <Input 
                     type="date" 
                     value={filterDate} 
@@ -232,7 +232,7 @@ export default function AppointmentsPage({ appointments: initialAppointments, pa
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-1 block">Test Type</label>
+                  <label className="text-sm text-foreground font-medium mb-1 block">Test Type</label>
                   <Select>
                     <SelectTrigger>
                       <SelectValue placeholder="All Tests" />
@@ -269,7 +269,7 @@ export default function AppointmentsPage({ appointments: initialAppointments, pa
                 {appointments.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-8 text-center">
                     <CalendarIcon className="h-12 w-12 text-muted-foreground/50 mb-3" />
-                    <h3 className="text-lg font-medium">No appointments found</h3>
+                    <h3 className="text-lg font-medium text-foreground">No appointments found</h3>
                     <p className="text-sm text-muted-foreground mt-1">Try adjusting your filters or search terms</p>
                   </div>
                 ) : Array.isArray(appointments) ? (
@@ -280,7 +280,7 @@ export default function AppointmentsPage({ appointments: initialAppointments, pa
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <h4 className="font-medium">{appointment.patientName}</h4>
+                          <h4 className="font-medium text-foreground">{appointment.patientName}</h4>
                           <Badge
                             variant={
                               appointment.status === "confirmed"
@@ -341,7 +341,7 @@ export default function AppointmentsPage({ appointments: initialAppointments, pa
                 ) : (
                   <div className="flex flex-col items-center justify-center py-8 text-center">
                     <AlertCircleIcon className="h-12 w-12 text-destructive/50 mb-3" />
-                    <h3 className="text-lg font-medium">Error loading appointments</h3>
+                    <h3 className="text-lg font-medium text-foreground">Error loading appointments</h3>
                     <p className="text-sm text-muted-foreground mt-1">The appointment data is in an unexpected format</p>
                   </div>
                 )}
@@ -392,4 +392,3 @@ export default function AppointmentsPage({ appointments: initialAppointments, pa
     </MainLayout>
   )
 }
-
