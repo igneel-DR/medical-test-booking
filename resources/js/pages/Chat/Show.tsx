@@ -82,12 +82,31 @@ export default function ChatShow({ recipient, messages: initialMessages, convers
     
     const channel = echo.private(`chat.${currentUser.id}`);
     
+    // Add debug logging for development
+    console.log(`Listening for messages on channel: chat.${currentUser.id}`);
+    
     // Important: Remove the .message namespace prefix - Laravel Echo adds the namespace itself
     channel.listen('.sent', (data: Message) => {
-      setMessages(prev => [...prev, data]);
+      // Log message received for debugging
+      console.log('Message received via real-time:', data);
+      
+      // More robust state update that ensures we don't add duplicate messages
+      setMessages(prevMessages => {
+        // Check if this message already exists in our state (prevents duplicates)
+        const messageExists = prevMessages.some(msg => msg.id === data.id);
+        if (messageExists) return prevMessages;
+        
+        // Add the new message to the state
+        return [...prevMessages, data];
+      });
       
       // Mark the message as read immediately
       markMessagesAsRead([data.id]);
+      
+      // Force scroll to bottom when new message arrives
+      setTimeout(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
     });
     
     // Listen for the 'message.read' event - also remove the namespace prefix
