@@ -17,8 +17,7 @@ const echo = new Echo({
     // Add performance optimizations
     activityTimeout: 120000, // Increase timeout to reduce reconnections
     pongTimeout: 30000,      // Longer ping tolerance
-    wsHost: window.location.hostname, // This can help with same-origin optimizations
-    wsPort: 6001, // Only if you have a local WebSocket server
+    // Remove wsHost and wsPort to use Pusher's default servers
     enableStats: false, // Fixed deprecated option
     // Enhanced transport options with fallbacks
     enabledTransports: ['ws', 'wss', 'xhr_streaming', 'xhr_polling']

@@ -240,11 +240,11 @@ class ResultController extends Controller
             Log::error('Failed to send test result via WhatsApp: ' . $e->getMessage());
         }
         
-        return response()->json([
-            'success' => true,
-            'message' => 'Test result successfully created',
-            'result_id' => $result->id
-        ]);
+        //return response()->json([
+        //    'success' => true,
+        //    'message' => 'Test result successfully created',
+        //    'result_id' => $result->id
+        //]);
     }
     
     /**
