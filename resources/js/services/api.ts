@@ -66,7 +66,7 @@ export const dashboardApi = {
     // Function to download invoice - opens in new window
     downloadInvoice: (paymentId: number) => {
         // Using window.open for direct download instead of axios
-        window.open(`/payments/${paymentId}/invoice`, '_blank');
+        window.open(`/payments/invoice/${paymentId}`, '_blank');
     },
 };
 
