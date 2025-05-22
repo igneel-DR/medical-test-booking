@@ -189,6 +189,7 @@ class ResultController extends Controller
         $result->recommendations = $request->recommendations;
         $result->notes = $request->notes;
         $result->appointment_id = $request->appointment_id;
+        $result->processing_status = 'in_progress';
         
         // If appointment has test_type, link it
         if ($appointment->testType) {
@@ -332,22 +333,13 @@ class ResultController extends Controller
     {
         try {
             // Validate the request
-            $validator = Validator::make($request->all(), [
-                'status' => 'required|in:pending,in_progress,completed',
-            ]);
-            
-            if ($validator->fails()) {
-                return response()->json(['errors' => $validator->errors()], 422);
-            }
-            
             // Get the authenticated laboratory
             $laboratory = Laboratory::where('user_id', Auth::id())->first();
             
             if (!$laboratory) {
-                return response()->json(['message' => 'Laboratory not found'], 404);
+                return response()->json(['message' => 'Unauthorized'], 403);
             }
             
-            // Find the test result
             $result = PatientResult::where('id', $id)
                 ->where('lab_name', $laboratory->name)
                 ->first();
@@ -356,15 +348,23 @@ class ResultController extends Controller
                 return response()->json(['message' => 'Test result not found'], 404);
             }
             
-            // Let's add a processing_status column if it doesn't exist
-            if (!Schema::hasColumn('patient_results', 'processing_status')) {
-                Schema::table('patient_results', function ($table) {
-                    $table->string('processing_status')->default('pending')->after('status');
-                });
+            // Validate the status transition
+            $allowedStatuses = ['pending', 'in_progress', 'completed'];
+            $requestedStatus = $request->status;
+            
+            if (!in_array($requestedStatus, $allowedStatuses)) {
+                return response()->json(['message' => 'Invalid status'], 400);
             }
             
-            // Update the status columns
-            $result->processing_status = $request->status;
+            // Validate status transition
+            $currentStatus = $result->processing_status;
+            
+            if ($currentStatus === 'completed' && $requestedStatus !== 'completed') {
+                return response()->json(['message' => 'Cannot change status of completed result'], 400);
+            }
+            
+            // Update the status
+            $result->processing_status = $requestedStatus;
             
             // For backward compatibility, also update the status field if it exists
             if (Schema::hasColumn('patient_results', 'status')) {
@@ -393,6 +393,43 @@ class ResultController extends Controller
         }
     }
 
+    /**
+     * Download the PDF file for a test result
+     */
+    public function downloadPdf($id)
+    {
+        // Get the authenticated laboratory
+        $laboratory = Laboratory::where('user_id', Auth::id())->first();
+        
+        if (!$laboratory) {
+            return redirect()->back()->with('error', 'Unauthorized');
+        }
+        
+        // Find the test result
+        $result = PatientResult::where('id', $id)
+            ->where('lab_name', $laboratory->name)
+            ->first();
+            
+        if (!$result) {
+            return redirect()->back()->with('error', 'Test result not found');
+        }
+        
+        // If PDF doesn't exist yet, generate it
+        if (!$result->pdf_path || !Storage::disk('test_results')->exists($result->pdf_path)) {
+            $this->generateAndStorePdf($result);
+            $result->refresh(); // Refresh the model to get the updated pdf_path
+        }
+        
+        // Check if the PDF exists now
+        if (!$result->pdf_path || !Storage::disk('test_results')->exists($result->pdf_path)) {
+            return redirect()->back()->with('error', 'PDF file could not be generated');
+        }
+        
+        // Return the PDF file for download
+        $path = Storage::disk('test_results')->path($result->pdf_path);
+        return response()->download($path, "Test_Result_{$result->id}_{$result->test_name}.pdf");
+    }
+    
     /**
      * Generate and store a PDF file for the test result
      */

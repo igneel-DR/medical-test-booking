@@ -18,37 +18,28 @@ interface TestResultModalProps {
 
 export function TestResultModal({ result, isOpen, onClose }: TestResultModalProps) {
   // Mock result data if not provided
-  const resultData = result.resultData || {
-    Hemoglobin: 14.2,
-    "Red Blood Cells": 5.2,
-    "White Blood Cells": 7.5,
-    Platelets: 250,
-    Hematocrit: 42,
-    MCV: 88,
-    MCH: 29,
-    MCHC: 33,
-  }
+  const resultData = result.resultData
 
-  const referenceRanges = result.referenceRanges || {
-    Hemoglobin: { min: 13.5, max: 17.5, unit: "g/dL" },
-    "Red Blood Cells": { min: 4.5, max: 5.5, unit: "million/μL" },
-    "White Blood Cells": { min: 4.5, max: 11.0, unit: "thousand/μL" },
-    Platelets: { min: 150, max: 450, unit: "thousand/μL" },
-    Hematocrit: { min: 41, max: 50, unit: "%" },
-    MCV: { min: 80, max: 100, unit: "fL" },
-    MCH: { min: 27, max: 31, unit: "pg" },
-    MCHC: { min: 32, max: 36, unit: "g/dL" },
+  const referenceRanges = result.referenceRanges
+
+  // Handle PDF download
+  const handleDownload = () => {
+    // Create a URL for the PDF download
+    const url = `/laboratory/results/${result.id}/download-pdf`
+    
+    // Open in a new tab/window
+    window.open(url, '_blank')
   }
 
   const isAbnormal = (test: string, value: number) => {
-    const range = referenceRanges[test]
+    const range = referenceRanges?.[test]
     if (!range) return false
     return value < range.min || value > range.max
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Test Result Report</DialogTitle>
           <DialogDescription>
@@ -56,7 +47,7 @@ export function TestResultModal({ result, isOpen, onClose }: TestResultModalProp
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="space-y-4 py-2 overflow-y-auto pr-1">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <h3 className="font-semibold text-lg">{result.testName}</h3>
@@ -64,11 +55,7 @@ export function TestResultModal({ result, isOpen, onClose }: TestResultModalProp
             </div>
 
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline">
-                <PrinterIcon className="h-4 w-4 mr-1" />
-                Print
-              </Button>
-              <Button size="sm" variant="outline">
+              <Button size="sm" variant="outline" onClick={handleDownload}>
                 <DownloadIcon className="h-4 w-4 mr-1" />
                 Download
               </Button>
@@ -86,8 +73,8 @@ export function TestResultModal({ result, isOpen, onClose }: TestResultModalProp
             </div>
 
             <div className="divide-y">
-              {Object.entries(resultData).map(([test, value]) => {
-                const range = referenceRanges[test]
+              {Object.entries(resultData || {}).map(([test, value]) => {
+                const range = referenceRanges?.[test]
                 const abnormal = isAbnormal(test, value as number)
 
                 return (
@@ -128,14 +115,6 @@ export function TestResultModal({ result, isOpen, onClose }: TestResultModalProp
             </div>
           </div>
         </div>
-
-        <DialogFooter className="flex flex-col sm:flex-row gap-2">
-          <Button variant="outline" className="sm:w-auto w-full">
-            <ShareIcon className="h-4 w-4 mr-1" />
-            Share with Doctor
-          </Button>
-          <Button className="sm:w-auto w-full">Send to Patient</Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

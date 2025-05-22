@@ -30,7 +30,7 @@ interface Appointment {
     id: number
     name: string
   }
-  testType: {
+  test_type: {
     id: number
     name: string
   }
@@ -59,6 +59,11 @@ interface UploadResultProps {
 }
 
 export default function UploadResult({ appointments, patients, testTypes }: UploadResultProps) {
+  // Validate props
+  if (!appointments || !patients || !testTypes) {
+    throw new Error("Missing required props: appointments, patients, and testTypes must be provided");
+  }
+
   const [activeTab, setActiveTab] = useState("appointment")
   const [selectedAppointment, setSelectedAppointment] = useState<number | null>(null)
   const [selectedPatient, setSelectedPatient] = useState<number | null>(null)
@@ -83,23 +88,25 @@ export default function UploadResult({ appointments, patients, testTypes }: Uplo
   
   // When appointment is selected, auto-fill patient and test type
   useEffect(() => {
-    if (selectedAppointment) {
-      const appointment = appointments.find(a => a.id === selectedAppointment)
-      if (appointment) {
-        setSelectedPatient(appointment.user.id)
-        setSelectedTestType(appointment.testType.id)
-        setTestName(appointment.testType.name)
-      }
+    if (!selectedAppointment) return;
+    
+    const appointment = appointments.find(a => a?.id === selectedAppointment);
+    if (!appointment) return;
+    
+    if (appointment.user && appointment.test_type) {
+      setSelectedPatient(appointment.user.id)
+      setSelectedTestType(appointment.test_type.id)
+      setTestName(appointment.test_type.name)
     }
   }, [selectedAppointment, appointments])
   
   // When test type is selected in manual mode, update test name
   useEffect(() => {
-    if (selectedTestType && activeTab === "manual") {
-      const testType = testTypes.find(t => t.id === selectedTestType)
-      if (testType) {
-        setTestName(testType.name)
-      }
+    if (!selectedTestType || activeTab !== "manual") return;
+    
+    const testType = testTypes.find(t => t?.id === selectedTestType);
+    if (testType) {
+      setTestName(testType.name)
     }
   }, [selectedTestType, testTypes, activeTab])
   
@@ -211,6 +218,8 @@ export default function UploadResult({ appointments, patients, testTypes }: Uplo
       setUploading(false)
     }
   }
+
+  console.log(appointments)
   
   return (
     <MainLayout>
@@ -261,7 +270,7 @@ export default function UploadResult({ appointments, patients, testTypes }: Uplo
                                 key={appointment.id} 
                                 value={appointment.id.toString()}
                               >
-                                {appointment.user?.name || 'Unknown'} - {appointment.testType?.name || 'Unknown Test'} - {appointment.appointment_date}
+                                {appointment.user?.name || 'Unknown'} - {appointment.test_type?.name || 'Unknown Test'} - {appointment.appointment_date}
                               </SelectItem>
                             ))
                           )}

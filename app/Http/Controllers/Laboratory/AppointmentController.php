@@ -148,7 +148,7 @@ class AppointmentController extends Controller
         
         $appointment->status = 'confirmed';
         $appointment->save();
-        
+
         // Send notification to the user
         $appointment->user->notify(new AppointmentConfirmed($appointment, $laboratory->name));
         

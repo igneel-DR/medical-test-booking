@@ -74,7 +74,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/payments/invoice/{payment}', [PaymentController::class, 'downloadInvoice'])
             ->name('payments.invoice')
             ->middleware('auth');
-
     });
 
     // Lab Owner
@@ -94,6 +93,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/laboratory/results', [Laboratory\ResultController::class, 'store'])->name('lab.results.store');
         Route::post('/laboratory/results/process-csv', [Laboratory\ResultController::class, 'processCsv'])->name('lab.results.processCsv');
         Route::patch('/laboratory/results/{id}/update-status', [Laboratory\ResultController::class, 'updateStatus'])->name('lab.results.update-status');
+        Route::get('/laboratory/results/{id}/download-pdf', [Laboratory\ResultController::class, 'downloadPdf'])->name('lab.results.download-pdf');
         
         Route::get('/laboratory/patients', [Laboratory\PatientController::class, 'index'])->name('lab.patients');
         Route::get('/laboratory/patients/{id}/tests', [Laboratory\PatientController::class, 'getPatientTests']);
