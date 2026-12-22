@@ -53,11 +53,6 @@ pusher.connection.bind('error', (err: any) => {
     console.error('Pusher connection error:', err);
 });
 
-// Add subscription succeeded handler
-pusher.connection.bind('message', (msg: any) => {
-    console.log('Pusher message received:', msg);
-});
-
 // Export for debugging purposes
 if (import.meta.env.DEV) {
     (window as any).echoInstance = echo;

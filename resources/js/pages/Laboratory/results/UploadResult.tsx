@@ -219,8 +219,6 @@ export default function UploadResult({ appointments, patients, testTypes }: Uplo
     }
   }
 
-  console.log(appointments)
-  
   return (
     <MainLayout>
       <div className="space-y-6">
